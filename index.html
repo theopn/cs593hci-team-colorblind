@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Color Mole — HCI Study Build</title>
+  <title>Color Mole — HCI Participant Study</title>
   <style>
     :root {
       color-scheme: dark;
@@ -66,22 +66,19 @@
 
     input[type="checkbox"] { accent-color: var(--accent); }
 
-    .app {
-      display: grid;
-      grid-template-columns: minmax(560px, 1fr) 390px;
-      min-height: 100vh;
-    }
+    .app { min-height: 100vh; }
 
     .experiment {
       display: flex;
       flex-direction: column;
+      min-height: 100vh;
       min-width: 0;
       background: #111821;
     }
 
     .topbar {
       display: grid;
-      grid-template-columns: repeat(6, minmax(72px, 1fr));
+      grid-template-columns: repeat(3, minmax(100px, 1fr));
       gap: 1px;
       background: #273345;
       border-bottom: 1px solid #2e3a4b;
@@ -323,6 +320,27 @@
     .overlay-card h2 { margin: 0 0 9px; }
     .overlay-card p { color: #c2ccda; line-height: 1.5; }
 
+    .participant-setup {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 18px 0 14px;
+      text-align: left;
+    }
+
+    .participant-setup label {
+      display: block;
+      margin-bottom: 5px;
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    .study-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
     .panel {
       height: 100vh;
       overflow-y: auto;
@@ -434,7 +452,9 @@
     }
 
     dialog {
-      width: min(540px, calc(100% - 32px));
+      width: min(860px, calc(100% - 32px));
+      max-height: 90vh;
+      overflow-y: auto;
       color: var(--ink);
       background: #171f2b;
       border: 1px solid #46546a;
@@ -445,21 +465,75 @@
     dialog::backdrop { background: rgba(0,0,0,.7); }
     dialog h2 { margin-top: 0; }
 
-    .survey-grid {
-      display: grid;
-      grid-template-columns: 1fr 90px;
-      gap: 10px;
-      align-items: center;
-      margin: 10px 0;
+    .question-section { margin: 22px 0; }
+    .question-section h3 { margin: 0 0 6px; color: #dce5f0; }
+
+    .rating-question, .choice-question {
+      margin: 12px 0;
+      padding: 14px;
+      border: 1px solid #334156;
+      border-radius: 12px;
+      background: #111923;
     }
+
+    .rating-question legend, .choice-question legend {
+      width: 100%;
+      padding: 0;
+      font-weight: 650;
+      line-height: 1.4;
+    }
+
+    .scale-hint { margin: 5px 0 10px; color: var(--muted); font-size: 11px; }
+
+    .rating-scale {
+      display: grid;
+      grid-template-columns: repeat(11, minmax(34px, 1fr));
+      gap: 5px;
+    }
+
+    .rating-scale.five { grid-template-columns: repeat(5, minmax(52px, 1fr)); }
+
+    .rating-option, .choice-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px;
+      border: 1px solid #3b4a60;
+      border-radius: 8px;
+      background: #1c2634;
+      cursor: pointer;
+    }
+
+    .rating-option:has(input:checked), .choice-option:has(input:checked) {
+      border-color: var(--accent);
+      background: #173a31;
+    }
+
+    .choice-options { display: grid; gap: 7px; margin-top: 10px; }
+    .choice-option { justify-content: flex-start; }
+    input[type="radio"] { accent-color: var(--accent); }
+
+    .survey-actions {
+      position: sticky;
+      bottom: -22px;
+      display: flex;
+      justify-content: flex-end;
+      margin: 20px -22px -22px;
+      padding: 14px 22px;
+      border-top: 1px solid #334156;
+      background: #171f2b;
+    }
+
+    .interview-grid { display: grid; gap: 14px; }
+    .interview-grid label { display: block; margin-bottom: 6px; font-weight: 650; }
 
     .small { color: var(--muted); font-size: 11px; line-height: 1.4; }
     .status-good { color: #75e2b4; }
     .status-bad { color: #ff9a9a; }
 
     @media (max-width: 980px) {
-      .app { grid-template-columns: 1fr; }
-      .panel { height: auto; border-left: 0; border-top: 1px solid #2c3748; }
       .game-wrap { min-height: 72vh; }
     }
 
@@ -467,6 +541,9 @@
       .topbar { grid-template-columns: repeat(3, 1fr); }
       .game-wrap { padding: 14px; }
       .dot { min-width: 48px; min-height: 28px; }
+      .participant-setup { grid-template-columns: 1fr; }
+      .rating-scale { grid-template-columns: repeat(6, minmax(38px, 1fr)); }
+      .rating-scale.five { grid-template-columns: repeat(5, minmax(40px, 1fr)); }
     }
   </style>
 </head>
@@ -475,16 +552,13 @@
     <section class="experiment">
       <div class="topbar" aria-label="Live experiment status">
         <div class="stat"><div class="label">Participant</div><div class="value" id="statParticipant">—</div></div>
-        <div class="stat"><div class="label">Condition</div><div class="value" id="statCondition">Idle</div></div>
-        <div class="stat"><div class="label">Trial</div><div class="value" id="statTrial">0 / 0</div></div>
-        <div class="stat"><div class="label">Accuracy</div><div class="value" id="statAccuracy">—</div></div>
-        <div class="stat"><div class="label">Median RT</div><div class="value" id="statRT">—</div></div>
-        <div class="stat"><div class="label">Response</div><div class="value" id="statLife">—</div></div>
+        <div class="stat"><div class="label">Current section</div><div class="value" id="statCondition">Ready</div></div>
+        <div class="stat"><div class="label">Progress</div><div class="value" id="statTrial">Not started</div></div>
       </div>
 
       <div class="game-wrap">
         <div class="game-shell">
-          <div class="instructions" id="instructions">Configure a session, then begin the Ishihara reference test.</div>
+          <div class="instructions" id="instructions">Enter the participant information to begin.</div>
           <section class="reference-test" id="referenceTest" hidden aria-label="Digital Ishihara reference test">
             <div class="reference-progress"><strong id="referencePlateLabel">Plate 1 of 14</strong><span id="referenceTimeLabel">No time limit</span></div>
             <img class="reference-image" id="referenceImage" alt="Ishihara color plate">
@@ -500,153 +574,148 @@
             <div class="overlay" id="overlay">
               <div class="overlay-card">
                 <h2 id="overlayTitle">Color Mole Study</h2>
-                <p id="overlayText">The session begins with the 14-plate shortened digital Ishihara reference test. Enter the number visible on each plate; the Color Mole game follows afterward.</p>
-                <button class="primary" id="overlayButton">Begin Ishihara test</button>
+                <p id="overlayText">This study includes a baseline survey, a digital Ishihara condition, the Color Mole condition, and follow-up questionnaires. There are no response time limits.</p>
+                <div class="participant-setup" id="participantSetup">
+                  <div>
+                    <label for="participantIdPublic">Anonymous participant ID *</label>
+                    <input id="participantIdPublic" type="text" placeholder="e.g., P001" autocomplete="off">
+                  </div>
+                  <div>
+                    <label for="knownCvdPublic">Known color-vision status</label>
+                    <select id="knownCvdPublic">
+                      <option value="unknown">Unknown / not provided</option>
+                      <option value="none">No known color-vision deficiency</option>
+                      <option value="protan">Protan</option>
+                      <option value="deutan">Deutan</option>
+                      <option value="tritan">Tritan</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="study-note" id="overlayNote">Please use the assigned participant ID rather than a name.</p>
+                <button class="primary" id="overlayButton">Begin baseline survey</button>
               </div>
             </div>
           </div>
           <div class="game-response" id="gameResponse" hidden>
             <button type="button" id="dontKnowButton">I don’t know</button>
           </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFillPublic"></div></div>
         </div>
       </div>
     </section>
 
-    <aside class="panel">
-      <h1>Color Mole · Study Build</h1>
-      <p class="subtitle">Single-file HCI experiment, trial logging, and export</p>
-
-      <details open>
-        <summary>Session setup</summary>
-        <div class="section">
-          <div class="field">
-            <label for="participantId">Anonymous participant ID *</label>
-            <input id="participantId" type="text" placeholder="e.g., P001" autocomplete="off">
-          </div>
-          <div class="row">
-            <div class="field">
-              <label for="studyMode">Run mode</label>
-              <select id="studyMode">
-                <option value="study">Study pipeline</option>
-                <option value="debug">Free debug</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="knownCvd">Known CVD</label>
-              <select id="knownCvd">
-                <option value="unknown">Unknown / not provided</option>
-                <option value="none">None</option>
-                <option value="protan">Protan</option>
-                <option value="deutan">Deutan</option>
-                <option value="tritan">Tritan</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-          </div>
-          <div class="field">
-            <span class="group-label">Conditions</span>
-            <div class="check-list">
-              <label><input id="includeBaseline" type="checkbox" checked> B/W baseline</label>
-              <label><input class="channel" type="checkbox" value="red_green" checked> Red–green</label>
-              <label><input class="channel" type="checkbox" value="protan" checked> Protan</label>
-              <label><input class="channel" type="checkbox" value="deutan" checked> Deutan</label>
-              <label><input class="channel" type="checkbox" value="tritan" checked> Tritan</label>
-            </div>
-          </div>
-          <div class="row">
-            <div class="field">
-              <label for="levels">Color levels / channel</label>
-              <input id="levels" type="number" min="1" max="4" value="4">
-            </div>
-            <div class="field">
-              <label for="trialsPerCondition">Trials / condition</label>
-              <input id="trialsPerCondition" type="number" min="1" max="30" value="3">
-            </div>
-          </div>
-          <div class="row">
-            <div class="field">
-              <label for="baselineTrials">Baseline trials</label>
-              <input id="baselineTrials" type="number" min="3" max="30" value="9">
-            </div>
-            <div class="field">
-              <label for="randomSeed">Random seed</label>
-              <input id="randomSeed" type="number" value="593">
-            </div>
-          </div>
-          <div class="notice">Research prototype only. Use the same display, brightness, browser zoom, and room lighting for every participant. Neither the Ishihara block nor the Color Mole block has a response timeout; reaction time is still recorded.</div>
-        </div>
-      </details>
-
-      <details open>
-        <summary>Response-paced procedure</summary>
-        <div class="section">
-          <p class="small">Only the Color only stage is used. Each target stays visible until the participant clicks a location or chooses “I don’t know.” The next trial begins after the response, while reaction time is recorded for every outcome.</p>
-        </div>
-      </details>
-
-      <details>
-        <summary>Developer visual controls</summary>
-        <div class="section">
-          <div class="color-row"><span>Floor</span><input id="floorColor" type="color" value="#697162"><code id="floorHex">#697162</code></div>
-          <div class="color-row"><span>Hole</span><input id="holeColor" type="color" value="#60695c"><code id="holeHex">#60695c</code></div>
-          <div class="color-row"><span>Mole</span><input id="moleColor" type="color" value="#bd5b62"><code id="moleHex">#bd5b62</code></div>
-          <div class="actions">
-            <button id="applyDebug">Apply preview</button>
-            <button id="spawnDebug">Spawn one</button>
-          </div>
-          <p class="small">These color controls are live in Free debug mode. Study mode always disables faces and animation so only the color change provides a cue.</p>
-        </div>
-      </details>
-
-      <details open>
-        <summary>Run and results</summary>
-        <div class="section">
-          <div class="actions">
-            <button class="primary" id="startButton">Begin Ishihara test</button>
-            <button id="pauseButton" disabled>Pause</button>
-            <button class="danger" id="endButton" disabled>End session</button>
-          </div>
-          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-          <div class="mini-summary">
-            <div><span>Valid trials</span><strong id="resultTrials">0</strong></div>
-            <div><span>Hits</span><strong id="resultHits">0</strong></div>
-            <div><span>Don’t know</span><strong id="resultSkipped">0</strong></div>
-            <div><span>Wrong holes</span><strong id="resultWrong">0</strong></div>
-          </div>
-          <div class="actions">
-            <button id="exportIshihara" disabled>Ishihara CSV</button>
-            <button id="exportCsv" disabled>Trial CSV</button>
-            <button id="exportJson" disabled>Summary JSON</button>
-            <button id="exportSurvey" disabled>Survey CSV</button>
-          </div>
-          <p class="small" id="saveStatus">No session data yet.</p>
-        </div>
-      </details>
-    </aside>
   </main>
 
-  <dialog id="surveyDialog">
-    <form method="dialog" id="surveyForm">
-      <h2>Post-test questionnaire</h2>
-      <p class="small">1 = very low, 7 = very high. Responses are stored with the anonymous session.</p>
-      <div class="survey-grid"><label for="surveyAttention">How well did the task hold your attention?</label><input id="surveyAttention" type="number" min="1" max="7" value="4" required></div>
-      <div class="survey-grid"><label for="surveyFatigue">How visually or mentally fatigued did you feel?</label><input id="surveyFatigue" type="number" min="1" max="7" value="4" required></div>
-      <div class="survey-grid"><label for="surveyEnjoyment">How enjoyable was the experience?</label><input id="surveyEnjoyment" type="number" min="1" max="7" value="4" required></div>
-      <div class="survey-grid"><label for="surveyDifficulty">How difficult was the overall test?</label><input id="surveyDifficulty" type="number" min="1" max="7" value="4" required></div>
-      <div class="field"><label for="surveyComments">Optional comments</label><textarea id="surveyComments" rows="4" placeholder="Anything confusing, tiring, or helpful?"></textarea></div>
-      <div class="actions">
-        <button class="primary" value="save" id="saveSurvey">Save response</button>
-        <button value="skip">Skip</button>
-      </div>
+  <dialog id="preSurveyDialog">
+    <form id="preSurveyForm">
+      <h2>Baseline survey</h2>
+      <p class="small">Complete this survey before beginning either testing condition.</p>
+      <div id="preSurveyQuestions"></div>
+      <div class="survey-actions"><button class="primary" type="submit">Continue to Ishihara test</button></div>
     </form>
   </dialog>
+
+  <dialog id="postSurveyDialog">
+    <form id="postSurveyForm">
+      <h2 id="postSurveyTitle">Post-test survey</h2>
+      <p class="small" id="postSurveyIntro">Complete immediately after this testing condition.</p>
+      <div id="postSurveyQuestions"></div>
+      <div class="survey-actions"><button class="primary" type="submit">Save and continue</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="finalSurveyDialog">
+    <form id="finalSurveyForm">
+      <h2>Final comparison and interview</h2>
+      <p class="small">Complete after both testing conditions.</p>
+      <div class="question-section">
+        <h3>Comparative preferences</h3>
+        <div id="finalChoiceQuestions"></div>
+      </div>
+      <div class="question-section">
+        <h3>Exit interview</h3>
+        <div class="interview-grid">
+          <div><label for="exitEngagement">Was there anything about either test that helped you stay focused?</label><textarea id="exitEngagement" rows="3" required></textarea></div>
+          <div><label for="exitRepetition">Did anything about either test become repetitive or make you want to disengage?</label><textarea id="exitRepetition" rows="3" required></textarea></div>
+          <div><label for="exitFatigue">Did you experience any visual or mental fatigue? What do you think contributed to it?</label><textarea id="exitFatigue" rows="3" required></textarea></div>
+          <div><label for="exitDifficulty">Was anything frustrating or difficult about either testing method?</label><textarea id="exitDifficulty" rows="3" required></textarea></div>
+          <div><label for="exitGamification">What did you like or dislike about the gamified elements compared with the traditional test?</label><textarea id="exitGamification" rows="3" required></textarea></div>
+          <div><label for="exitImprovement">If you could change one thing about either testing method, what would you change?</label><textarea id="exitImprovement" rows="3" required></textarea></div>
+        </div>
+      </div>
+      <div class="survey-actions"><button class="primary" type="submit">Finish study</button></div>
+    </form>
+  </dialog>
+
 
   <script>
     'use strict';
 
-    const APP_VERSION = '4.0.0-response-paced-color-only';
+    const APP_VERSION = '5.0.0-participant-study';
     const STAGES = [
       { id: 5, name: 'Color only', animation: false, faceEnabled: false, faceScope: 'none' }
+    ];
+
+    const FIXED_CONFIG = Object.freeze({
+      includeBaseline: true,
+      channels: ['red_green', 'protan', 'deutan', 'tritan'],
+      levels: 4,
+      trialsPerCondition: 3,
+      baselineTrials: 9,
+      seed: 593,
+      intervalMs: 250
+    });
+
+    const PRE_SURVEY_QUESTIONS = [
+      { key: 'visual_fatigue', label: 'Visual Fatigue: How visually fatigued do your eyes feel right now?', min: 0, max: 10, low: 'No visual fatigue', high: 'Extreme visual fatigue' },
+      { key: 'mental_fatigue', label: 'Mental Fatigue: How mentally fatigued do you feel right now?', min: 0, max: 10, low: 'No mental fatigue', high: 'Extreme mental fatigue' }
+    ];
+
+    const POST_SURVEY_SECTIONS = [
+      {
+        title: 'Section A: Task Workload (NASA-TLX)',
+        questions: [
+          { key: 'nasa_mental_demand', label: 'Mental Demand: How mentally demanding was the task?', min: 0, max: 10, low: 'Very low', high: 'Very high' },
+          { key: 'nasa_physical_demand', label: 'Physical Demand: How physically demanding was the task?', min: 0, max: 10, low: 'Very low', high: 'Very high' },
+          { key: 'nasa_temporal_demand', label: 'Temporal Demand: How hurried or rushed did you feel while completing the task?', min: 0, max: 10, low: 'Very low', high: 'Very high' },
+          { key: 'nasa_performance', label: 'Performance: How successful were you in accomplishing what you were asked to do?', min: 0, max: 10, low: 'Failure', high: 'Perfect' },
+          { key: 'nasa_effort', label: 'Effort: How hard did you have to work to accomplish your level of performance?', min: 0, max: 10, low: 'Very low', high: 'Very high' },
+          { key: 'nasa_frustration', label: 'Frustration: How insecure, discouraged, irritated, stressed, or annoyed were you?', min: 0, max: 10, low: 'Very low', high: 'Very high' }
+        ]
+      },
+      {
+        title: 'Section B: User Engagement (UES-SF)',
+        questions: [
+          { key: 'ues_lost_myself', label: 'I lost myself in this testing experience.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_time_passed_quickly', label: 'The time I spent completing this test seemed to pass quickly.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_absorbed', label: 'I was absorbed in the color-vision test.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_frustrated', label: 'I felt frustrated while completing this test.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_confusing', label: 'I found this color-vision test confusing to use.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_taxing', label: 'Completing this color-vision test felt taxing.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_visually_attractive', label: 'I found this color-vision test visually attractive.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_visual_design_appealing', label: 'I found the visual design of this test appealing.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_presentation_appealed', label: 'The visual presentation of this test appealed to me.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_worthwhile', label: 'Completing this color-vision test felt worthwhile.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_rewarding', label: 'I found the testing experience rewarding.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' },
+          { key: 'ues_interested', label: 'I was interested in the testing experience.', min: 1, max: 5, low: 'Strongly disagree', high: 'Strongly agree' }
+        ]
+      },
+      {
+        title: 'Section C: Post-Test Fatigue Assessment',
+        questions: [
+          { key: 'post_visual_fatigue', label: 'Visual Fatigue: How visually fatigued do your eyes feel right now?', min: 0, max: 10, low: 'No visual fatigue', high: 'Extreme visual fatigue' },
+          { key: 'post_mental_fatigue', label: 'Mental Fatigue: How mentally fatigued do you feel right now?', min: 0, max: 10, low: 'No mental fatigue', high: 'Extreme mental fatigue' }
+        ]
+      }
+    ];
+
+    const FINAL_CHOICE_QUESTIONS = [
+      { key: 'preferred_overall', label: 'Which testing method did you prefer overall?', options: [['traditional_ishihara', 'Traditional Ishihara test'], ['gamified', 'Gamified test'], ['no_preference', 'No preference']] },
+      { key: 'easier_to_focus', label: 'Which testing method was easier to stay focused on?', options: [['traditional_ishihara', 'Traditional Ishihara test'], ['gamified', 'Gamified test'], ['about_the_same', 'About the same']] },
+      { key: 'more_tiring', label: 'Which testing method felt more tiring over time?', options: [['traditional_ishihara', 'Traditional Ishihara test'], ['gamified', 'Gamified test'], ['about_the_same', 'About the same']] },
+      { key: 'more_repetitive', label: 'Which testing method felt more repetitive?', options: [['traditional_ishihara', 'Traditional Ishihara test'], ['gamified', 'Gamified test'], ['about_the_same', 'About the same']] },
+      { key: 'would_repeat', label: 'Which testing method would you rather complete again?', options: [['traditional_ishihara', 'Traditional Ishihara test'], ['gamified', 'Gamified test'], ['no_preference', 'No preference']] }
     ];
 
     const GAME_PALETTES = {
@@ -721,7 +790,8 @@
       ishiharaIndex: 0,
       referenceOnset: null,
       referenceTimer: null,
-      referenceAnimation: null
+      referenceAnimation: null,
+      pendingSurveyCondition: null
     };
 
     function makeBoard() {
@@ -822,42 +892,16 @@
       return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
 
-    function safeNumber(id) { return Number($(id).value); }
-
     function readConfig() {
-      const channels = [...document.querySelectorAll('.channel:checked')].map(input => input.value);
       return {
-        mode: $('studyMode').value,
-        participantId: $('participantId').value.trim(),
-        knownCvd: $('knownCvd').value,
-        includeBaseline: $('includeBaseline').checked,
-        channels,
-        levels: clamp(Math.round(safeNumber('levels')), 1, 4),
-        trialsPerCondition: clamp(Math.round(safeNumber('trialsPerCondition')), 1, 30),
-        baselineTrials: clamp(Math.round(safeNumber('baselineTrials')), 3, 30),
-        seed: Math.round(safeNumber('randomSeed')) || 593,
-        intervalMs: 250,
-        debug: {
-          faceEnabled: false,
-          faceScope: 'none',
-          animation: false,
-          floor: $('floorColor').value,
-          hole: $('holeColor').value,
-          mole: $('moleColor').value,
-          face: $('floorColor').value
-        }
+        participantId: $('participantIdPublic').value.trim(),
+        knownCvd: $('knownCvdPublic').value,
+        ...FIXED_CONFIG
       };
     }
 
     function buildPlan(config) {
       const plan = [];
-      if (config.mode === 'debug') {
-        for (let i = 0; i < config.trialsPerCondition; i += 1) {
-          plan.push({ block: 'debug', stage: 5, stageName: 'Color only debug', level: 1, channel: 'custom', ...config.debug });
-        }
-        return plan;
-      }
-
       if (config.includeBaseline) {
         for (let i = 0; i < config.baselineTrials; i += 1) {
           plan.push({
@@ -927,30 +971,24 @@
       if (state.running) return;
       const config = readConfig();
       if (!config.participantId) {
-        $('participantId').focus();
-        $('saveStatus').textContent = 'Enter an anonymous participant ID before starting.';
-        $('saveStatus').className = 'small status-bad';
-        return;
-      }
-      if (config.mode === 'study' && !config.channels.length && !config.includeBaseline) {
-        $('saveStatus').textContent = 'Select at least one test condition.';
-        $('saveStatus').className = 'small status-bad';
+        $('participantIdPublic').focus();
+        $('overlayNote').textContent = 'Enter an anonymous participant ID before starting.';
+        $('overlayNote').className = 'study-note status-bad';
         return;
       }
 
       clearTimers();
       resetBoard();
-      state.mode = config.mode;
       state.plan = buildPlan(config);
       state.planIndex = 0;
       state.running = true;
       state.paused = false;
-      state.phase = config.mode === 'study' ? 'ishihara' : 'game';
+      state.phase = 'pre_survey';
       state.rng = mulberry32(config.seed);
       state.lastTarget = -1;
       state.earlyClicks = 0;
       state.session = {
-        schemaVersion: 2,
+        schemaVersion: 3,
         appVersion: APP_VERSION,
         sessionId: `${config.participantId}_${new Date().toISOString().replace(/[:.]/g, '-')}`,
         participantId: config.participantId,
@@ -959,26 +997,123 @@
         completedAtIso: null,
         status: 'running',
         config,
+        testOrder: ['traditional_ishihara', 'gamified_color_mole'],
         environment: collectEnvironment(),
         earlyClicks: 0,
+        preTestSurvey: null,
         ishiharaTrials: [],
         trials: [],
-        survey: null
+        postConditionSurveys: {},
+        finalComparison: null
       };
 
-      toggleSetup(false);
-      $('startButton').disabled = true;
-      $('pauseButton').disabled = config.mode === 'study';
-      $('endButton').disabled = false;
-      $('exportIshihara').disabled = true;
-      $('exportCsv').disabled = true;
-      $('exportJson').disabled = true;
-      $('exportSurvey').disabled = true;
-      $('saveStatus').textContent = 'Session running. Data remain in this tab until exported.';
-      $('saveStatus').className = 'small';
+      $('participantSetup').hidden = true;
+      $('overlayNote').hidden = true;
+      overlay.hidden = true;
+      $('instructions').textContent = 'Complete the baseline survey before beginning the tests.';
       updateDashboard();
-      if (config.mode === 'study') beginIshiharaReference();
-      else startGamePhase();
+      $('preSurveyDialog').showModal();
+    }
+
+    function ratingQuestionHtml(question) {
+      const options = [];
+      for (let value = question.min; value <= question.max; value += 1) {
+        options.push(`<label class="rating-option"><input type="radio" name="${question.key}" value="${value}" required><span>${value}</span></label>`);
+      }
+      const scaleClass = question.max - question.min + 1 === 5 ? 'rating-scale five' : 'rating-scale';
+      return `<fieldset class="rating-question"><legend>${question.label}</legend><div class="scale-hint">${question.min} = ${question.low} · ${question.max} = ${question.high}</div><div class="${scaleClass}">${options.join('')}</div></fieldset>`;
+    }
+
+    function renderQuestionnaires() {
+      $('preSurveyQuestions').innerHTML = PRE_SURVEY_QUESTIONS.map(ratingQuestionHtml).join('');
+      $('postSurveyQuestions').innerHTML = POST_SURVEY_SECTIONS.map(section =>
+        `<section class="question-section"><h3>${section.title}</h3>${section.questions.map(ratingQuestionHtml).join('')}</section>`
+      ).join('');
+      $('finalChoiceQuestions').innerHTML = FINAL_CHOICE_QUESTIONS.map(question =>
+        `<fieldset class="choice-question"><legend>${question.label}</legend><div class="choice-options">${question.options.map(([value, label]) =>
+          `<label class="choice-option"><input type="radio" name="${question.key}" value="${value}" required><span>${label}</span></label>`
+        ).join('')}</div></fieldset>`
+      ).join('');
+    }
+
+    function collectValues(form, keys) {
+      const data = new FormData(form);
+      return Object.fromEntries(keys.map(key => [key, Number(data.get(key))]));
+    }
+
+    function savePreSurvey(event) {
+      event.preventDefault();
+      if (!state.session || state.phase !== 'pre_survey') return;
+      state.session.preTestSurvey = {
+        ...collectValues(event.currentTarget, PRE_SURVEY_QUESTIONS.map(question => question.key)),
+        completedAtIso: new Date().toISOString()
+      };
+      $('preSurveyDialog').close();
+      state.phase = 'ishihara';
+      beginIshiharaReference();
+    }
+
+    function openPostSurvey(condition) {
+      state.pendingSurveyCondition = condition;
+      state.phase = condition === 'traditional_ishihara' ? 'post_ishihara_survey' : 'post_game_survey';
+      $('postSurveyForm').reset();
+      $('postSurveyTitle').textContent = condition === 'traditional_ishihara'
+        ? 'Post-test survey: Traditional Ishihara test'
+        : 'Post-test survey: Gamified Color Mole test';
+      $('postSurveyIntro').textContent = 'Complete this survey immediately after the testing condition you just finished.';
+      $('postSurveyDialog').scrollTop = 0;
+      $('postSurveyDialog').showModal();
+      updateDashboard();
+    }
+
+    function savePostSurvey(event) {
+      event.preventDefault();
+      if (!state.session || !state.pendingSurveyCondition) return;
+      const allQuestions = POST_SURVEY_SECTIONS.flatMap(section => section.questions);
+      const condition = state.pendingSurveyCondition;
+      state.session.postConditionSurveys[condition] = {
+        condition,
+        order: condition === 'traditional_ishihara' ? 1 : 2,
+        ...collectValues(event.currentTarget, allQuestions.map(question => question.key)),
+        completedAtIso: new Date().toISOString()
+      };
+      state.pendingSurveyCondition = null;
+      $('postSurveyDialog').close();
+
+      if (condition === 'traditional_ishihara') {
+        state.phase = 'between';
+        board.hidden = false;
+        overlay.hidden = false;
+        $('overlayTitle').textContent = 'Ishihara condition complete';
+        $('overlayText').textContent = 'Your responses and questionnaire have been saved. Continue when you are ready for the Color Mole condition.';
+        $('overlayButton').textContent = 'Start Color Mole test';
+        $('instructions').textContent = 'Continue when you are ready.';
+      } else {
+        state.phase = 'final_survey';
+        $('finalSurveyDialog').scrollTop = 0;
+        $('finalSurveyDialog').showModal();
+      }
+      updateDashboard();
+    }
+
+    function saveFinalSurvey(event) {
+      event.preventDefault();
+      if (!state.session || state.phase !== 'final_survey') return;
+      const data = new FormData(event.currentTarget);
+      state.session.finalComparison = {
+        preferences: Object.fromEntries(FINAL_CHOICE_QUESTIONS.map(question => [question.key, data.get(question.key)])),
+        interview: {
+          engagement_factors: $('exitEngagement').value.trim(),
+          repetitiveness_and_disengagement: $('exitRepetition').value.trim(),
+          visual_and_mental_fatigue: $('exitFatigue').value.trim(),
+          difficulties_and_frustrations: $('exitDifficulty').value.trim(),
+          gamified_elements_feedback: $('exitGamification').value.trim(),
+          suggested_improvements: $('exitImprovement').value.trim()
+        },
+        completedAtIso: new Date().toISOString()
+      };
+      $('finalSurveyDialog').close();
+      completeSession();
     }
 
     function shuffledCopy(items) {
@@ -1060,16 +1195,11 @@
 
     function completeIshiharaReference() {
       clearReferenceTimer();
-      state.phase = 'between';
       $('referenceTest').hidden = true;
       board.hidden = false;
-      overlay.hidden = false;
-      $('overlayTitle').textContent = 'Ishihara reference complete';
-      $('overlayText').textContent = 'The responses have been saved. The next section is the response-paced Color Mole game using only color changes.';
-      $('overlayButton').textContent = 'Start Color Mole game';
-      $('instructions').textContent = 'Reference block complete. Continue when the participant is ready.';
-      $('exportIshihara').disabled = false;
-      updateDashboard();
+      overlay.hidden = true;
+      $('instructions').textContent = 'Complete the post-Ishihara questionnaire.';
+      openPostSurvey('traditional_ishihara');
     }
 
     function startGamePhase() {
@@ -1077,7 +1207,6 @@
       $('referenceTest').hidden = true;
       board.hidden = false;
       overlay.hidden = true;
-      $('pauseButton').disabled = false;
       $('instructions').textContent = 'Click the changed color as quickly and accurately as possible, or choose “I don’t know.”';
       nextTimer = setTimeout(beginTrial, 450);
       updateDashboard();
@@ -1102,7 +1231,7 @@
     function beginTrial() {
       if (!state.running || state.paused || state.phase !== 'game') return;
       if (state.planIndex >= state.plan.length) {
-        finishSession('completed');
+        finishGamePhase();
         return;
       }
 
@@ -1215,85 +1344,35 @@
       nextTimer = null;
     }
 
-    function pauseSession() {
-      if (!state.running || state.phase !== 'game') return;
-      if (!state.paused) {
-        state.paused = true;
-        clearTimers();
-        if (state.currentTrial) {
-          state.currentTrial.valid = false;
-          state.currentTrial.invalid_reason = 'manual_pause';
-          state.currentTrial.window_blurred = state.blurredDuringTrial;
-          state.currentTrial.outcome = 'aborted';
-          state.session.trials.push(state.currentTrial);
-          state.planIndex += 1;
-          state.currentTrial = null;
-          state.stimulusOnset = null;
-        }
-        resetBoard();
-        $('gameResponse').hidden = true;
-        overlay.hidden = false;
-        $('overlayTitle').textContent = 'Paused';
-        $('overlayText').textContent = 'The interrupted trial was marked invalid. Resume when the participant is ready.';
-        $('overlayButton').textContent = 'Resume';
-        $('pauseButton').textContent = 'Resume';
-      } else {
-        resumeSession();
-      }
-      updateDashboard();
-    }
-
-    function resumeSession() {
-      if (!state.running || !state.paused) return;
-      state.paused = false;
-      overlay.hidden = true;
-      $('pauseButton').textContent = 'Pause';
-      nextTimer = setTimeout(beginTrial, 400);
-    }
-
-    function finishSession(status) {
-      if (!state.session) return;
+    function finishGamePhase() {
+      if (!state.session || state.phase !== 'game') return;
       clearTimers();
-      if (state.currentTrial) {
-        state.currentTrial.valid = false;
-        state.currentTrial.invalid_reason = 'session_ended';
-        state.currentTrial.outcome = 'aborted';
-        state.session.trials.push(state.currentTrial);
-      }
       state.session.earlyClicks = state.earlyClicks;
-      state.session.status = status;
-      state.session.completedAtIso = new Date().toISOString();
-      state.running = false;
-      state.paused = false;
-      state.phase = 'complete';
       state.currentTrial = null;
       state.stimulusOnset = null;
       resetBoard();
       $('gameResponse').hidden = true;
-      $('referenceTest').hidden = true;
-      board.hidden = false;
-      toggleSetup(true);
-      $('startButton').disabled = false;
-      $('pauseButton').disabled = true;
-      $('pauseButton').textContent = 'Pause';
-      $('endButton').disabled = true;
-      $('exportIshihara').disabled = false;
-      $('exportCsv').disabled = false;
-      $('exportJson').disabled = false;
-      $('exportSurvey').disabled = false;
-      overlay.hidden = false;
-      $('overlayTitle').textContent = status === 'completed' ? 'Session complete' : 'Session ended';
-      $('overlayText').textContent = 'Save the questionnaire, then export the Ishihara CSV, game trial CSV, summary JSON, and survey CSV before closing this tab.';
-      $('overlayButton').textContent = 'Open questionnaire';
-      $('saveStatus').textContent = 'Session data are ready to export.';
-      $('saveStatus').className = 'small status-good';
-      updateDashboard();
-      $('surveyDialog').showModal();
+      $('instructions').textContent = 'Complete the post-game questionnaire.';
+      openPostSurvey('gamified_color_mole');
     }
 
-    function toggleSetup(enabled) {
-      document.querySelectorAll('#participantId, #studyMode, #knownCvd, #includeBaseline, .channel, #levels, #trialsPerCondition, #baselineTrials, #randomSeed')
-        .forEach(element => { element.disabled = !enabled; });
+    function completeSession() {
+      if (!state.session) return;
+      state.session.status = 'completed';
+      state.session.completedAtIso = new Date().toISOString();
+      state.session.earlyClicks = state.earlyClicks;
+      state.running = false;
+      state.paused = false;
+      state.phase = 'complete';
+      resetBoard();
+      $('gameResponse').hidden = true;
+      board.hidden = false;
+      overlay.hidden = false;
+      $('overlayTitle').textContent = 'Study complete';
+      $('overlayText').textContent = 'All test responses and questionnaires are ready. Download the complete dataset before closing this tab.';
+      $('overlayButton').textContent = 'Download complete dataset';
+      $('instructions').textContent = 'Thank you for completing the study.';
+      updateDashboard();
     }
 
     function validTrials() {
@@ -1328,6 +1407,17 @@
       const hits = completed.filter(t => t.correct);
       const correctRT = hits.map(t => t.reaction_time_ms).filter(Number.isFinite);
       const baselineRT = median(hits.filter(t => t.channel === 'achromatic_baseline').map(t => t.reaction_time_ms).filter(Number.isFinite));
+      let failureStreak = 0;
+      let maxFailureStreak = 0;
+      let consecutiveFailurePairs = 0;
+      for (const trial of completed) {
+        if (trial.correct) failureStreak = 0;
+        else {
+          failureStreak += 1;
+          if (failureStreak >= 2) consecutiveFailurePairs += 1;
+          maxFailureStreak = Math.max(maxFailureStreak, failureStreak);
+        }
+      }
 
       const groupMap = new Map();
       for (const trial of completed) {
@@ -1390,40 +1480,60 @@
           hits: hits.length,
           wrongHoles: completed.filter(t => t.outcome === 'wrong_hole').length,
           dontKnow: completed.filter(t => t.outcome === 'dont_know').length,
+          weightedFailureScore: completed.reduce((sum, t) => sum + (t.outcome === 'dont_know' ? 2 : t.outcome === 'wrong_hole' ? 1 : 0), 0),
+          consecutiveFailurePairs,
+          maxFailureStreak,
           accuracy: completed.length ? hits.length / completed.length : null,
           medianCorrectRtMs: median(correctRT),
           baselineMedianCorrectRtMs: baselineRT
         },
         estimatedProfile: profiles,
         conditionSummaries: conditions,
-        survey: state.session.survey,
+        questionnaires: {
+          preTest: state.session.preTestSurvey,
+          postConditions: state.session.postConditionSurveys,
+          finalComparison: state.session.finalComparison,
+          fatigueChange: {
+            afterIshiharaVisual: state.session.postConditionSurveys.traditional_ishihara
+              ? state.session.postConditionSurveys.traditional_ishihara.post_visual_fatigue - state.session.preTestSurvey.visual_fatigue : null,
+            afterIshiharaMental: state.session.postConditionSurveys.traditional_ishihara
+              ? state.session.postConditionSurveys.traditional_ishihara.post_mental_fatigue - state.session.preTestSurvey.mental_fatigue : null,
+            afterGameVisual: state.session.postConditionSurveys.gamified_color_mole
+              ? state.session.postConditionSurveys.gamified_color_mole.post_visual_fatigue - state.session.preTestSurvey.visual_fatigue : null,
+            afterGameMental: state.session.postConditionSurveys.gamified_color_mole
+              ? state.session.postConditionSurveys.gamified_color_mole.post_mental_fatigue - state.session.preTestSurvey.mental_fatigue : null
+          }
+        },
         disclaimer: 'Research prototype; not a clinical diagnosis. The embedded Ishihara block is the shortened 14-plate digital reference condition, not a calibrated printed clinical administration. Display calibration and controlled viewing conditions are required for stronger colorimetric claims.'
       };
     }
 
     function updateDashboard() {
-      const trials = validTrials();
-      const hits = trials.filter(t => t.correct);
-      const current = state.running && state.phase === 'game' ? state.plan[state.planIndex] : null;
+      const phaseLabels = {
+        setup: 'Ready', pre_survey: 'Baseline survey', ishihara: 'Ishihara test',
+        post_ishihara_survey: 'Ishihara questionnaire', between: 'Transition',
+        game: 'Color Mole test', post_game_survey: 'Color Mole questionnaire',
+        final_survey: 'Final comparison', complete: 'Complete'
+      };
       $('statParticipant').textContent = state.session?.participantId || '—';
-      $('statCondition').textContent = state.phase === 'ishihara'
-        ? 'Ishihara reference'
-        : current ? `${current.stageName} · ${current.channel} · L${current.level}` : (state.session ? state.session.status : 'Idle');
-      $('statTrial').textContent = state.phase === 'ishihara'
-        ? `${state.session?.ishiharaTrials.length || 0} / ${state.ishiharaPlan.length}`
-        : state.session ? `${state.session.trials.length} / ${state.plan.length}` : '0 / 0';
-      $('statAccuracy').textContent = trials.length ? `${(hits.length / trials.length * 100).toFixed(1)}%` : '—';
-      const rt = median(hits.map(t => t.reaction_time_ms).filter(Number.isFinite));
-      $('statRT').textContent = rt === null ? '—' : `${Math.round(rt)} ms`;
-      $('statLife').textContent = state.running ? 'Until answer' : '—';
-      $('resultTrials').textContent = String(trials.length);
-      $('resultHits').textContent = String(hits.length);
-      $('resultSkipped').textContent = String(trials.filter(t => t.outcome === 'dont_know').length);
-      $('resultWrong').textContent = String(trials.filter(t => t.outcome === 'wrong_hole').length);
-      const progress = state.phase === 'ishihara'
-        ? (state.ishiharaPlan.length ? (state.session?.ishiharaTrials.length || 0) / state.ishiharaPlan.length * 100 : 0)
-        : (state.plan.length ? (state.session?.trials.length || 0) / state.plan.length * 100 : 0);
-      $('progressFill').style.width = `${clamp(progress, 0, 100)}%`;
+      $('statCondition').textContent = phaseLabels[state.phase] || 'Ready';
+      if (state.phase === 'ishihara') {
+        $('statTrial').textContent = `Plate ${Math.min(state.ishiharaIndex + 1, state.ishiharaPlan.length)} of ${state.ishiharaPlan.length}`;
+      } else if (state.phase === 'game') {
+        $('statTrial').textContent = `Trial ${Math.min(state.planIndex + 1, state.plan.length)} of ${state.plan.length}`;
+      } else {
+        $('statTrial').textContent = state.phase === 'complete' ? '100%' : (state.running ? 'In progress' : 'Not started');
+      }
+      let progress = 0;
+      if (state.phase === 'pre_survey') progress = 3;
+      else if (state.phase === 'ishihara') progress = 5 + (state.ishiharaPlan.length ? state.ishiharaIndex / state.ishiharaPlan.length * 25 : 0);
+      else if (state.phase === 'post_ishihara_survey') progress = 32;
+      else if (state.phase === 'between') progress = 40;
+      else if (state.phase === 'game') progress = 40 + (state.plan.length ? state.planIndex / state.plan.length * 40 : 0);
+      else if (state.phase === 'post_game_survey') progress = 82;
+      else if (state.phase === 'final_survey') progress = 90;
+      else if (state.phase === 'complete') progress = 100;
+      $('progressFillPublic').style.width = `${clamp(progress, 0, 100)}%`;
     }
 
     function csvEscape(value) {
@@ -1452,77 +1562,34 @@
 
     function safeFilename(text) { return text.replace(/[^a-z0-9_-]+/gi, '_'); }
 
-    function exportTrials() {
-      if (!state.session) return;
-      downloadFile(`${safeFilename(state.session.sessionId)}_trials.csv`, rowsToCsv(state.session.trials), 'text/csv;charset=utf-8');
-    }
-
-    function exportIshihara() {
-      if (!state.session) return;
-      downloadFile(`${safeFilename(state.session.sessionId)}_ishihara.csv`, rowsToCsv(state.session.ishiharaTrials), 'text/csv;charset=utf-8');
-    }
-
-    function exportSummary() {
-      if (!state.session) return;
-      downloadFile(`${safeFilename(state.session.sessionId)}_summary.json`, JSON.stringify(summarizeSession(), null, 2), 'application/json;charset=utf-8');
-    }
-
-    function exportSurvey() {
-      if (!state.session) return;
-      const survey = state.session.survey || { attention: '', fatigue: '', enjoyment: '', difficulty: '', comments: '' };
-      const row = { participant_id: state.session.participantId, session_id: state.session.sessionId, ...survey };
-      downloadFile(`${safeFilename(state.session.sessionId)}_survey.csv`, rowsToCsv([row]), 'text/csv;charset=utf-8');
-    }
-
-    function saveSurvey(event) {
-      if (event.submitter?.value !== 'save' || !state.session) return;
-      state.session.survey = {
-        attention: Number($('surveyAttention').value),
-        fatigue: Number($('surveyFatigue').value),
-        enjoyment: Number($('surveyEnjoyment').value),
-        difficulty: Number($('surveyDifficulty').value),
-        comments: $('surveyComments').value.trim(),
-        savedAtIso: new Date().toISOString()
+    function exportCompleteDataset() {
+      if (!state.session || state.phase !== 'complete') return;
+      const dataset = {
+        exportFormat: 'ColorMole complete study dataset',
+        exportedAtIso: new Date().toISOString(),
+        ...state.session,
+        computedSummary: summarizeSession()
       };
-        $('saveStatus').textContent = 'Questionnaire saved. Export the four result files.';
-      $('saveStatus').className = 'small status-good';
-    }
-
-    function applyDebugPreview() {
-      const config = readConfig();
-      const condition = { block: 'debug', stage: 5, stageName: 'Color only debug', level: 1, channel: 'custom', ...config.debug };
-      state.activeCell = -1;
-      resetBoard();
-      applyCondition(condition);
-      $('instructions').textContent = 'Developer preview applied. Switch to Free debug mode to record test trials with these settings.';
-    }
-
-    function spawnDebug() {
-      if (state.running) return;
-      const config = readConfig();
-      const condition = { block: 'debug', stage: 5, stageName: 'Color only preview', level: 1, channel: 'custom', ...config.debug };
-      resetBoard();
-      state.activeCell = Math.floor(Math.random() * 9);
-      cells[state.activeCell].dot.classList.add('active');
-      applyCondition(condition);
-      $('instructions').textContent = 'Static preview shown. It will remain until you apply another preview or start a session.';
-    }
-
-    function syncColorLabels() {
-      for (const name of ['floor', 'hole', 'mole']) $(`${name}Hex`).textContent = $(`${name}Color`).value;
+      downloadFile(
+        `${safeFilename(state.session.sessionId)}_complete_dataset.json`,
+        JSON.stringify(dataset, null, 2),
+        'application/json;charset=utf-8'
+      );
     }
 
     makeBoard();
-    syncColorLabels();
-    applyDebugPreview();
+    renderQuestionnaires();
+    applyCondition({ channel: 'achromatic_baseline', level: 0, animation: false, faceEnabled: false, faceScope: 'none' });
+    updateDashboard();
 
-    $('startButton').addEventListener('click', startSession);
     $('overlayButton').addEventListener('click', () => {
-      if (state.running && state.paused) resumeSession();
+      if (state.phase === 'setup') startSession();
       else if (state.running && state.phase === 'between') startGamePhase();
-      else if (state.session && !state.running) $('surveyDialog').showModal();
-      else startSession();
+      else if (state.phase === 'complete') exportCompleteDataset();
     });
+    $('preSurveyForm').addEventListener('submit', savePreSurvey);
+    $('postSurveyForm').addEventListener('submit', savePostSurvey);
+    $('finalSurveyForm').addEventListener('submit', saveFinalSurvey);
     $('referenceForm').addEventListener('submit', event => {
       event.preventDefault();
       recordIshiharaAnswer($('referenceAnswer').value, 'submitted');
@@ -1531,16 +1598,9 @@
     $('dontKnowButton').addEventListener('click', () => {
       if (state.running && !state.paused && state.currentTrial && state.stimulusOnset !== null) finishTrial('dont_know', null);
     });
-    $('pauseButton').addEventListener('click', pauseSession);
-    $('endButton').addEventListener('click', () => finishSession('ended_early'));
-    $('exportIshihara').addEventListener('click', exportIshihara);
-    $('exportCsv').addEventListener('click', exportTrials);
-    $('exportJson').addEventListener('click', exportSummary);
-    $('exportSurvey').addEventListener('click', exportSurvey);
-    $('surveyForm').addEventListener('submit', saveSurvey);
-    $('applyDebug').addEventListener('click', applyDebugPreview);
-    $('spawnDebug').addEventListener('click', spawnDebug);
-    ['floorColor', 'holeColor', 'moleColor'].forEach(id => $(id).addEventListener('input', syncColorLabels));
+    for (const dialog of [$('preSurveyDialog'), $('postSurveyDialog'), $('finalSurveyDialog')]) {
+      dialog.addEventListener('cancel', event => event.preventDefault());
+    }
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && state.running && state.currentTrial) state.blurredDuringTrial = true;
