@@ -3,746 +3,1332 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Configurable color-mole interaction prototype for HCI testing.">
-  <title>Color Mole — HCI Prototype</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c2028'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='15' fill='%235ca8ff'/%3E%3C/svg%3E">
+  <title>Color Mole — HCI Study Build</title>
   <style>
     :root {
       color-scheme: dark;
-      --floor: rgb(196, 180, 145);
-      --hole: rgb(85, 72, 63);
-      --mole: rgb(178, 83, 72);
-      --face: rgb(20, 20, 20);
-      --ink: #f4f7fb;
-      --muted: #9da8b7;
-      --panel: #1d222b;
-      --panel-2: #252c37;
-      --accent: #5ca8ff;
+      --ink: #eef2f7;
+      --muted: #9aa7b8;
+      --panel: #18202b;
+      --panel-2: #222d3b;
+      --line: #344155;
+      --accent: #62d3a4;
+      --danger: #ff7b7b;
+      --floor: #697162;
+      --hole: #60695c;
+      --mole: #bd5b62;
+      --face: #697162;
     }
 
     * { box-sizing: border-box; }
 
-    html, body { min-height: 100%; }
-
     body {
       margin: 0;
-      background: #11151b;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0c1118;
       color: var(--ink);
-      font: 16px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      overflow-x: hidden;
     }
 
-    button, input { font: inherit; }
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      background: #263244;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    button:hover { filter: brightness(1.12); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.primary { background: #167e5d; border-color: #2ab684; }
+    button.danger { background: #713a42; border-color: #a34e5a; }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      color: var(--ink);
+      background: #101720;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 9px;
+    }
+
+    input[type="color"] {
+      width: 44px;
+      height: 32px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: transparent;
+    }
+
+    input[type="checkbox"] { accent-color: var(--accent); }
 
     .app {
-      min-height: 100vh;
       display: grid;
-      grid-template-columns: minmax(620px, 1fr) 370px;
+      grid-template-columns: minmax(560px, 1fr) 390px;
+      min-height: 100vh;
     }
 
-    .app.panel-hidden { grid-template-columns: 1fr; }
+    .experiment {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #111821;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(72px, 1fr));
+      gap: 1px;
+      background: #273345;
+      border-bottom: 1px solid #2e3a4b;
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 10px 12px;
+      background: #151d28;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .stat .value {
+      margin-top: 4px;
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .game-wrap {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
 
     .game-shell {
-      min-height: 100vh;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      background: var(--floor);
-      color: #15191e;
-      padding: 32px clamp(28px, 5vw, 76px) 26px;
+      width: min(78vh, 760px);
+      max-width: 100%;
     }
 
-    .game-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 24px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(2rem, 4vw, 3.25rem);
-      line-height: 1;
-      letter-spacing: -0.045em;
-    }
-
-    .instruction {
-      margin: 10px 0 0;
-      font-size: 1rem;
-      opacity: .82;
-    }
-
-    .participant-toggle {
-      min-width: 154px;
-      border: 0;
-      border-radius: 8px;
-      padding: 10px 14px;
-      color: #f6f8fb;
-      background: rgba(18, 23, 30, .84);
-      cursor: pointer;
+    .instructions {
+      min-height: 42px;
+      margin-bottom: 14px;
+      color: #cbd5e1;
+      text-align: center;
+      line-height: 1.35;
     }
 
     .board {
-      width: min(100%, 720px);
-      margin: 28px auto;
+      position: relative;
+      aspect-ratio: 1 / 1;
       display: grid;
-      grid-template-columns: repeat(3, minmax(110px, 1fr));
-      align-content: center;
-      gap: clamp(58px, 9vh, 96px) clamp(55px, 7vw, 100px);
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      overflow: hidden;
+      border-radius: 26px;
+      background: var(--floor);
+      user-select: none;
+      touch-action: manipulation;
+      transition: background-color .25s ease;
     }
 
-    .hole {
+    .cell {
       position: relative;
-      width: 100%;
-      aspect-ratio: 1.6 / 1;
-      padding: 0;
+      display: grid;
+      place-items: center;
       border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: crosshair;
+    }
+
+    .cell:hover { filter: none; }
+
+    .dot {
+      position: relative;
+      width: 52%;
+      height: 28%;
+      min-width: 68px;
+      min-height: 36px;
+      max-width: 126px;
+      max-height: 64px;
       border-radius: 50%;
       background: var(--hole);
-      box-shadow: none;
-      appearance: none;
-      cursor: pointer;
-      transition: none;
-      -webkit-tap-highlight-color: transparent;
-      overflow: hidden;
+      transform-origin: 50% 78%;
+      transition:
+        height .23s cubic-bezier(.2,.75,.25,1),
+        border-radius .23s ease,
+        transform .23s cubic-bezier(.2,.75,.25,1),
+        background-color .14s linear;
     }
 
-    .hole.active { background: var(--mole); }
+    .dot.active { background: var(--mole); }
 
-    .hole:hover, .hole:active { filter: none; transform: none; }
-
-    .hole:focus { outline: none; }
-
-    .hole:focus-visible {
-      outline: 3px solid rgba(255, 255, 255, .8);
-      outline-offset: 6px;
-    }
-
-    .animations-on .hole {
-      transform-origin: center bottom;
-      transition: transform 320ms cubic-bezier(.2, .8, .25, 1), border-radius 320ms cubic-bezier(.2, .8, .25, 1);
-    }
-
-    .animations-on .hole.active {
-      z-index: 2;
-      transform: scaleY(1.55);
-      border-radius: 46% 46% 42% 42% / 14% 14% 18% 18%;
-    }
-
-    .animations-on .hole.active .face {
-      transform: scaleY(.645);
-      transition: transform 320ms cubic-bezier(.2, .8, .25, 1);
+    .board.animation-on .dot.active {
+      height: 68%;
+      max-height: 138px;
+      border-radius: 48% 48% 20% 20% / 36% 36% 15% 15%;
+      transform: translateY(-16%);
     }
 
     .face {
       position: absolute;
-      inset: 13% 18% 12%;
-      color: var(--face);
+      inset: 17% 17% 12%;
       opacity: 0;
+      transition: opacity .12s linear;
       pointer-events: none;
     }
 
-    .faces-on .face { opacity: 1; }
+    .face.visible { opacity: 1; }
 
-    .faces-on.faces-target-only .hole:not(.active) .face { opacity: 0; }
-
-    .face-eye {
+    .eye {
       position: absolute;
-      top: 10%;
+      top: 18%;
       width: 13%;
-      height: 28%;
+      height: 24%;
       border-radius: 50%;
-      background: currentColor;
+      background: var(--face);
     }
 
-    .face-eye.left { left: 18%; }
-    .face-eye.right { right: 18%; }
+    .eye.left { left: 21%; }
+    .eye.right { right: 21%; }
 
-    .face-smile {
+    .mouth {
       position: absolute;
-      left: 13%;
-      right: 13%;
-      bottom: 8%;
-      height: 48%;
-      border-bottom: clamp(4px, .55vw, 7px) solid currentColor;
+      left: 21%;
+      right: 21%;
+      bottom: 9%;
+      height: 34%;
+      border: max(3px, .23vw) solid var(--face);
+      border-top: 0;
+      border-left-color: transparent;
+      border-right-color: transparent;
       border-radius: 0 0 50% 50%;
     }
 
-    .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 28px;
-      min-height: 34px;
-      font-variant-numeric: tabular-nums;
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: rgba(10, 16, 23, .78);
+      backdrop-filter: blur(5px);
+      text-align: center;
+      z-index: 5;
     }
 
-    .status-message {
-      margin-left: auto;
-      font-weight: 700;
+    .overlay[hidden] { display: none; }
+
+    .overlay-card {
+      width: min(460px, 92%);
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      background: rgba(23, 31, 43, .94);
+      box-shadow: 0 20px 50px rgba(0,0,0,.28);
     }
+
+    .overlay-card h2 { margin: 0 0 9px; }
+    .overlay-card p { color: #c2ccda; line-height: 1.5; }
 
     .panel {
-      min-height: 100vh;
-      padding: 28px 26px 24px;
-      background: var(--panel);
-      border-left: 1px solid #343d4a;
+      height: 100vh;
       overflow-y: auto;
+      padding: 18px;
+      border-left: 1px solid #2c3748;
+      background: #131b25;
     }
 
-    .panel[hidden] { display: none; }
+    .panel h1 { margin: 0; font-size: 20px; }
+    .subtitle { margin: 5px 0 16px; color: var(--muted); font-size: 13px; }
 
-    .panel-heading {
-      margin-bottom: 28px;
-      display: flex;
-      justify-content: space-between;
-      align-items: start;
-      gap: 16px;
+    details {
+      margin-bottom: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
     }
 
-    .panel h2 {
-      margin: 0;
-      font-size: 1.5rem;
-      letter-spacing: .02em;
-    }
-
-    .panel-note { margin: 3px 0 0; color: var(--muted); font-size: .875rem; }
-
-    .close-panel {
-      width: 36px;
-      height: 36px;
-      border: 0;
-      border-radius: 8px;
-      background: var(--panel-2);
-      color: var(--ink);
+    summary {
+      padding: 11px 13px;
       cursor: pointer;
+      font-weight: 650;
     }
 
-    fieldset {
-      margin: 0 0 24px;
-      padding: 0;
-      border: 0;
-    }
+    .section { padding: 2px 13px 14px; }
 
-    legend {
-      width: 100%;
-      margin-bottom: 14px;
-      color: var(--accent);
-      font-size: .85rem;
-      font-weight: 800;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
+    .field { margin-top: 10px; }
+    .field label, .group-label { display: block; margin-bottom: 5px; color: #bbc5d2; font-size: 12px; }
 
-    .control { margin-bottom: 15px; }
-
-    .control-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 18px;
-      margin-bottom: 7px;
-      color: #dfe5ed;
-      font-size: .875rem;
-    }
-
-    output { color: #fff; font-variant-numeric: tabular-nums; }
-
-    input[type="range"] {
-      width: 100%;
-      height: 22px;
-      margin: 0;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .color-group {
+    .row {
       display: grid;
-      grid-template-columns: 1fr 42px;
-      gap: 8px 12px;
-      align-items: start;
-    }
-
-    .color-controls { min-width: 0; }
-
-    .swatch {
-      width: 42px;
-      height: 42px;
-      margin-top: 1px;
-      border-radius: 7px;
-      background: var(--swatch);
-      border: 1px solid rgba(255, 255, 255, .16);
-    }
-
-    .channel {
-      display: grid;
-      grid-template-columns: 18px 1fr 32px;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 4px;
-      font-size: .8rem;
-      color: var(--muted);
-    }
-
-    .channel input { height: 18px; }
-    .channel output { text-align: right; font-size: .8rem; }
-
-    .switch-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      color: #dfe5ed;
-      cursor: pointer;
-    }
-
-    .switch-row input {
-      width: 44px;
-      height: 24px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .switch-row + .switch-row { margin-top: 12px; }
-
-    .switch-warning {
-      margin: 8px 0 0;
-      color: #f1b86a;
-      font-size: .78rem;
-      line-height: 1.35;
-    }
-
-    .button-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr;
       gap: 9px;
-      margin-top: 2px;
     }
 
-    .action {
-      border: 1px solid #465263;
-      border-radius: 8px;
-      padding: 10px 8px;
-      background: #303947;
-      color: var(--ink);
-      cursor: pointer;
+    .inline {
+      display: flex;
+      align-items: center;
+      gap: 9px;
     }
 
-    .action:hover { background: #3a4656; }
-    .action.primary { grid-column: 1 / -1; background: #1768b5; border-color: #2d82d2; }
-
-    .shortcut-note {
-      margin: 18px 0 0;
-      color: var(--muted);
-      font-size: .8rem;
+    .check-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px 14px;
+      color: #d4dce7;
+      font-size: 13px;
     }
 
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
+    .check-list label { display: flex; align-items: center; gap: 6px; }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr auto 82px;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .color-row code { color: var(--muted); font-size: 11px; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .progress-track {
+      height: 8px;
+      margin-top: 13px;
       overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
+      border-radius: 99px;
+      background: #0d131b;
+      border: 1px solid #2a3545;
     }
 
-    @media (max-width: 900px) {
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      background: var(--accent);
+      transition: width .25s ease;
+    }
+
+    .mini-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .mini-summary div {
+      padding: 9px;
+      border-radius: 9px;
+      background: #111821;
+    }
+
+    .mini-summary span { display: block; color: var(--muted); font-size: 11px; }
+    .mini-summary strong { display: block; margin-top: 3px; font-size: 16px; }
+
+    .notice {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-left: 3px solid #d2a652;
+      background: #262219;
+      color: #e9d4a6;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    dialog {
+      width: min(540px, calc(100% - 32px));
+      color: var(--ink);
+      background: #171f2b;
+      border: 1px solid #46546a;
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    dialog::backdrop { background: rgba(0,0,0,.7); }
+    dialog h2 { margin-top: 0; }
+
+    .survey-grid {
+      display: grid;
+      grid-template-columns: 1fr 90px;
+      gap: 10px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    .small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .status-good { color: #75e2b4; }
+    .status-bad { color: #ff9a9a; }
+
+    @media (max-width: 980px) {
       .app { grid-template-columns: 1fr; }
-      .game-shell { min-height: 690px; padding: 24px; }
-      .panel { min-height: auto; border-left: 0; border-top: 1px solid #343d4a; }
-      .board { gap: 52px 40px; }
-      .participant-toggle { display: none; }
+      .panel { height: auto; border-left: 0; border-top: 1px solid #2c3748; }
+      .game-wrap { min-height: 72vh; }
     }
 
-    @media (max-width: 520px) {
-      .game-shell { min-height: 610px; padding: 20px 16px; }
-      .board { gap: 44px 22px; margin-block: 24px; }
-      .instruction { font-size: .9rem; }
-      .status-bar { gap: 5px 15px; font-size: .9rem; }
-      .status-message { width: 100%; margin-left: 0; }
+    @media (max-width: 650px) {
+      .topbar { grid-template-columns: repeat(3, 1fr); }
+      .game-wrap { padding: 14px; }
+      .dot { min-width: 48px; min-height: 28px; }
     }
   </style>
 </head>
 <body>
-  <main class="app" id="app">
-    <section class="game-shell" id="gameShell" aria-label="Color mole test area">
-      <header class="game-header">
-        <div>
-          <h1>COLOR MOLE</h1>
-          <p class="instruction">Click the one position whose color changes.</p>
-        </div>
-        <button class="participant-toggle" id="hidePanel" type="button">Hide debug panel</button>
-      </header>
-
-      <div class="board" id="board" aria-label="Nine color test positions">
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
-        <button class="hole" type="button" aria-label="Color test position"></button>
+  <main class="app">
+    <section class="experiment">
+      <div class="topbar" aria-label="Live experiment status">
+        <div class="stat"><div class="label">Participant</div><div class="value" id="statParticipant">—</div></div>
+        <div class="stat"><div class="label">Condition</div><div class="value" id="statCondition">Idle</div></div>
+        <div class="stat"><div class="label">Trial</div><div class="value" id="statTrial">0 / 0</div></div>
+        <div class="stat"><div class="label">Accuracy</div><div class="value" id="statAccuracy">—</div></div>
+        <div class="stat"><div class="label">Median RT</div><div class="value" id="statRT">—</div></div>
+        <div class="stat"><div class="label">Lifespan</div><div class="value" id="statLife">—</div></div>
       </div>
 
-      <footer class="status-bar" aria-live="polite">
-        <span>Hits: <strong id="hits">0</strong></span>
-        <span>Misses: <strong id="misses">0</strong></span>
-        <span>Round: <strong id="round">0</strong></span>
-        <span class="status-message" id="message"></span>
-      </footer>
+      <div class="game-wrap">
+        <div class="game-shell">
+          <div class="instructions" id="instructions">Configure a session, then press Start study.</div>
+          <div class="board" id="board" aria-label="Color mole game board">
+            <div class="overlay" id="overlay">
+              <div class="overlay-card">
+                <h2 id="overlayTitle">Color Mole Study</h2>
+                <p id="overlayText">Click the target as quickly and accurately as possible. No hole numbers or borders are shown during the task.</p>
+                <button class="primary" id="overlayButton">Start study</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <aside class="panel" id="panel" aria-label="Debug controls">
-      <div class="panel-heading">
-        <div>
-          <h2>DEBUG PANEL</h2>
-          <p class="panel-note">Changes apply immediately</p>
+    <aside class="panel">
+      <h1>Color Mole · Study Build</h1>
+      <p class="subtitle">Single-file HCI experiment, trial logging, and export</p>
+
+      <details open>
+        <summary>Session setup</summary>
+        <div class="section">
+          <div class="field">
+            <label for="participantId">Anonymous participant ID *</label>
+            <input id="participantId" type="text" placeholder="e.g., P001" autocomplete="off">
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="studyMode">Run mode</label>
+              <select id="studyMode">
+                <option value="study">Study pipeline</option>
+                <option value="debug">Free debug</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="knownCvd">Known CVD</label>
+              <select id="knownCvd">
+                <option value="unknown">Unknown / not provided</option>
+                <option value="none">None</option>
+                <option value="protan">Protan</option>
+                <option value="deutan">Deutan</option>
+                <option value="tritan">Tritan</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <span class="group-label">Conditions</span>
+            <div class="check-list">
+              <label><input id="includeBaseline" type="checkbox" checked> B/W baseline</label>
+              <label><input class="channel" type="checkbox" value="protan" checked> Protan</label>
+              <label><input class="channel" type="checkbox" value="deutan" checked> Deutan</label>
+              <label><input class="channel" type="checkbox" value="tritan" checked> Tritan</label>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="levels">Color levels / channel</label>
+              <input id="levels" type="number" min="1" max="8" value="3">
+            </div>
+            <div class="field">
+              <label for="trialsPerCondition">Trials / condition</label>
+              <input id="trialsPerCondition" type="number" min="1" max="30" value="3">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="baselineTrials">Baseline trials</label>
+              <input id="baselineTrials" type="number" min="3" max="30" value="9">
+            </div>
+            <div class="field">
+              <label for="randomSeed">Random seed</label>
+              <input id="randomSeed" type="number" value="593">
+            </div>
+          </div>
+          <div class="notice">Research prototype only. Use the same display, brightness, browser zoom, and room lighting for every participant.</div>
         </div>
-        <button class="close-panel" id="closePanel" type="button" aria-label="Hide debug panel">×</button>
-      </div>
+      </details>
 
-      <fieldset>
-        <legend>Timing</legend>
-        <div class="control">
-          <div class="control-row"><label for="interval">Spawn interval</label><output id="intervalOut">1.20s</output></div>
-          <input id="interval" type="range" min="0.2" max="5" step="0.05" value="1.2">
+      <details open>
+        <summary>Timing and adaptation</summary>
+        <div class="section">
+          <div class="row">
+            <div class="field">
+              <label for="startLifespan">Starting lifespan (ms)</label>
+              <input id="startLifespan" type="number" min="200" max="6000" step="50" value="1200">
+            </div>
+            <div class="field">
+              <label for="intervalMs">Interval (ms)</label>
+              <input id="intervalMs" type="number" min="100" max="5000" step="50" value="500">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="successStep">After hit (ms)</label>
+              <input id="successStep" type="number" min="0" max="1000" step="10" value="80">
+            </div>
+            <div class="field">
+              <label for="failureStep">After miss (ms)</label>
+              <input id="failureStep" type="number" min="0" max="2000" step="10" value="140">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="minLifespan">Minimum lifespan</label>
+              <input id="minLifespan" type="number" min="100" max="5000" step="50" value="350">
+            </div>
+            <div class="field">
+              <label for="maxLifespan">Maximum lifespan</label>
+              <input id="maxLifespan" type="number" min="300" max="10000" step="50" value="3000">
+            </div>
+          </div>
+          <p class="small">Study mode keeps colors fixed within a level. Correct responses shorten the lifespan; errors and timeouts lengthen it. The next level reduces color difference.</p>
         </div>
-        <div class="control">
-          <div class="control-row"><label for="duration">Visible duration</label><output id="durationOut">0.85s</output></div>
-          <input id="duration" type="range" min="0.1" max="5" step="0.05" value="0.85">
+      </details>
+
+      <details>
+        <summary>Developer visual controls</summary>
+        <div class="section">
+          <div class="check-list">
+            <label><input id="faceEnabled" type="checkbox" checked> Face enabled</label>
+            <label><input id="animationEnabled" type="checkbox" checked> Animation</label>
+          </div>
+          <div class="field">
+            <label for="faceScope">Face placement</label>
+            <select id="faceScope">
+              <option value="mole_only">Active mole only</option>
+              <option value="all">All holes and mole</option>
+            </select>
+          </div>
+          <div class="color-row"><span>Floor</span><input id="floorColor" type="color" value="#697162"><code id="floorHex">#697162</code></div>
+          <div class="color-row"><span>Hole</span><input id="holeColor" type="color" value="#60695c"><code id="holeHex">#60695c</code></div>
+          <div class="color-row"><span>Mole</span><input id="moleColor" type="color" value="#bd5b62"><code id="moleHex">#bd5b62</code></div>
+          <div class="color-row"><span>Face</span><input id="faceColor" type="color" value="#697162"><code id="faceHex">#697162</code></div>
+          <div class="actions">
+            <button id="applyDebug">Apply preview</button>
+            <button id="spawnDebug">Spawn one</button>
+          </div>
+          <p class="small">These controls are live in Free debug mode. Study mode applies the predefined stage and channel configuration so conditions stay reproducible.</p>
         </div>
-      </fieldset>
+      </details>
 
-      <fieldset>
-        <legend>Face</legend>
-        <label class="switch-row" for="faceEnabled">
-          <span>Show faces</span>
-          <input id="faceEnabled" type="checkbox">
-        </label>
-        <label class="switch-row" for="faceTargetOnly">
-          <span>Face only on active mole</span>
-          <input id="faceTargetOnly" type="checkbox">
-        </label>
-        <p class="switch-warning">Mole-only mode adds a non-color shape cue. Keep it off for color-only testing.</p>
-      </fieldset>
-
-      <fieldset>
-        <legend>Motion</legend>
-        <label class="switch-row" for="animationEnabled">
-          <span>Pop-up animation</span>
-          <input id="animationEnabled" type="checkbox">
-        </label>
-        <p class="switch-warning">Animation adds motion and shape cues. Keep it off for color-only measurement.</p>
-      </fieldset>
-
-      <div id="colorControls"></div>
-
-      <div class="button-grid">
-        <button class="action" id="pause" type="button">Pause</button>
-        <button class="action" id="step" type="button">Step</button>
-        <button class="action" id="reset" type="button">Reset</button>
-        <button class="action primary" id="save" type="button">Save configuration</button>
-      </div>
-      <p class="shortcut-note">Space: pause · N: step · D: panel · Esc: clear target</p>
+      <details open>
+        <summary>Run and results</summary>
+        <div class="section">
+          <div class="actions">
+            <button class="primary" id="startButton">Start study</button>
+            <button id="pauseButton" disabled>Pause</button>
+            <button class="danger" id="endButton" disabled>End session</button>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="mini-summary">
+            <div><span>Valid trials</span><strong id="resultTrials">0</strong></div>
+            <div><span>Hits</span><strong id="resultHits">0</strong></div>
+            <div><span>Timeouts</span><strong id="resultTimeouts">0</strong></div>
+            <div><span>Wrong holes</span><strong id="resultWrong">0</strong></div>
+          </div>
+          <div class="actions">
+            <button id="exportCsv" disabled>Trial CSV</button>
+            <button id="exportJson" disabled>Summary JSON</button>
+            <button id="exportSurvey" disabled>Survey CSV</button>
+          </div>
+          <p class="small" id="saveStatus">No session data yet.</p>
+        </div>
+      </details>
     </aside>
   </main>
 
+  <dialog id="surveyDialog">
+    <form method="dialog" id="surveyForm">
+      <h2>Post-test questionnaire</h2>
+      <p class="small">1 = very low, 7 = very high. Responses are stored with the anonymous session.</p>
+      <div class="survey-grid"><label for="surveyAttention">How well did the task hold your attention?</label><input id="surveyAttention" type="number" min="1" max="7" value="4" required></div>
+      <div class="survey-grid"><label for="surveyFatigue">How visually or mentally fatigued did you feel?</label><input id="surveyFatigue" type="number" min="1" max="7" value="4" required></div>
+      <div class="survey-grid"><label for="surveyEnjoyment">How enjoyable was the experience?</label><input id="surveyEnjoyment" type="number" min="1" max="7" value="4" required></div>
+      <div class="survey-grid"><label for="surveyDifficulty">How difficult was the overall test?</label><input id="surveyDifficulty" type="number" min="1" max="7" value="4" required></div>
+      <div class="field"><label for="surveyComments">Optional comments</label><textarea id="surveyComments" rows="4" placeholder="Anything confusing, tiring, or helpful?"></textarea></div>
+      <div class="actions">
+        <button class="primary" value="save" id="saveSurvey">Save response</button>
+        <button value="skip">Skip</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
-    (() => {
-      "use strict";
+    'use strict';
 
-      const DEFAULTS = {
-        floor: [196, 180, 145],
-        hole: [85, 72, 63],
-        mole: [178, 83, 72],
-        face: [20, 20, 20],
-        faceEnabled: false,
-        faceTargetOnly: false,
-        animationEnabled: false,
-        interval: 1.2,
-        duration: 0.85
-      };
+    const APP_VERSION = '2.0.0-study';
+    const STAGES = [
+      { id: 1, name: 'Animation + mole face', animation: true, faceEnabled: true, faceScope: 'mole_only' },
+      { id: 2, name: 'Animation + all faces', animation: true, faceEnabled: true, faceScope: 'all' },
+      { id: 3, name: 'Static + mole face', animation: false, faceEnabled: true, faceScope: 'mole_only' },
+      { id: 4, name: 'Static + all faces', animation: false, faceEnabled: true, faceScope: 'all' },
+      { id: 5, name: 'Color only', animation: false, faceEnabled: false, faceScope: 'none' }
+    ];
 
-      const $ = (selector) => document.querySelector(selector);
-      const holes = [...document.querySelectorAll(".hole")];
-      const app = $("#app");
-      const panel = $("#panel");
-      const shell = $("#gameShell");
-      const message = $("#message");
-      const counters = {
-        hits: $("#hits"),
-        misses: $("#misses"),
-        round: $("#round")
-      };
+    const PALETTES = {
+      protan: { floor: '#746f5e', hole: '#6f695a', mole: '#bd5662' },
+      deutan: { floor: '#756a59', hole: '#706555', mole: '#4f8d69' },
+      tritan: { floor: '#6d7188', hole: '#686c82', mole: '#a6813e' },
+      achromatic_baseline: { floor: '#747474', hole: '#696969', mole: '#e8e8e8' }
+    };
 
-      let settings = loadSettings();
-      let state = {
-        activeIndex: null,
-        previousIndex: null,
-        activeSince: 0,
-        nextSpawnAt: performance.now() + settings.interval * 1000,
-        messageUntil: 0,
-        hits: 0,
-        misses: 0,
-        round: 0,
-        paused: false
-      };
+    const $ = id => document.getElementById(id);
+    const board = $('board');
+    const overlay = $('overlay');
+    const cells = [];
+    let trialTimer = null;
+    let nextTimer = null;
 
-      function validColor(value, fallback) {
-        if (!Array.isArray(value) || value.length !== 3) return [...fallback];
-        return value.map((v, i) => Number.isFinite(+v) ? Math.max(0, Math.min(255, Math.round(+v))) : fallback[i]);
+    const state = {
+      running: false,
+      paused: false,
+      mode: 'study',
+      session: null,
+      plan: [],
+      planIndex: 0,
+      activeCell: -1,
+      stimulusOnset: null,
+      currentTrial: null,
+      currentLifespan: 1200,
+      blurredDuringTrial: false,
+      earlyClicks: 0,
+      rng: Math.random,
+      lastTarget: -1
+    };
+
+    function makeBoard() {
+      for (let i = 0; i < 9; i += 1) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cell';
+        cell.setAttribute('aria-label', 'game target area');
+        cell.dataset.index = String(i);
+
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        const face = document.createElement('div');
+        face.className = 'face';
+        face.innerHTML = '<span class="eye left"></span><span class="eye right"></span><span class="mouth"></span>';
+        dot.appendChild(face);
+        cell.appendChild(dot);
+        cell.addEventListener('click', () => handleBoardClick(i));
+        board.insertBefore(cell, overlay);
+        cells.push({ cell, dot, face });
       }
+    }
 
-      function loadSettings() {
-        try {
-          const saved = JSON.parse(localStorage.getItem("colorMoleDebug") || "null");
-          if (!saved) return structuredClone(DEFAULTS);
-          return {
-            floor: validColor(saved.floor, DEFAULTS.floor),
-            hole: validColor(saved.hole, DEFAULTS.hole),
-            mole: validColor(saved.mole, DEFAULTS.mole),
-            face: validColor(saved.face, DEFAULTS.face),
-            faceEnabled: saved.faceEnabled === true,
-            faceTargetOnly: saved.faceTargetOnly === true,
-            animationEnabled: saved.animationEnabled === true,
-            interval: Math.max(.2, Math.min(5, Number(saved.interval) || DEFAULTS.interval)),
-            duration: Math.max(.1, Math.min(5, Number(saved.duration) || DEFAULTS.duration))
-          };
-        } catch {
-          return structuredClone(DEFAULTS);
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function random() {
+        a |= 0;
+        a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+
+    function hexToRgb(hex) {
+      const value = hex.replace('#', '');
+      return {
+        r: parseInt(value.slice(0, 2), 16),
+        g: parseInt(value.slice(2, 4), 16),
+        b: parseInt(value.slice(4, 6), 16)
+      };
+    }
+
+    function rgbToHex({ r, g, b }) {
+      const part = value => Math.round(clamp(value, 0, 255)).toString(16).padStart(2, '0');
+      return `#${part(r)}${part(g)}${part(b)}`;
+    }
+
+    function mixHex(from, to, amount) {
+      const a = hexToRgb(from);
+      const b = hexToRgb(to);
+      return rgbToHex({
+        r: a.r + (b.r - a.r) * amount,
+        g: a.g + (b.g - a.g) * amount,
+        b: a.b + (b.b - a.b) * amount
+      });
+    }
+
+    function rgbToLab(hex) {
+      const rgb = hexToRgb(hex);
+      const linear = value => {
+        const c = value / 255;
+        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      const r = linear(rgb.r), g = linear(rgb.g), b = linear(rgb.b);
+      const x = (r * .4124 + g * .3576 + b * .1805) / .95047;
+      const y = (r * .2126 + g * .7152 + b * .0722) / 1.00000;
+      const z = (r * .0193 + g * .1192 + b * .9505) / 1.08883;
+      const f = value => value > .008856 ? Math.cbrt(value) : 7.787 * value + 16 / 116;
+      return { l: 116 * f(y) - 16, a: 500 * (f(x) - f(y)), b: 200 * (f(y) - f(z)) };
+    }
+
+    function deltaE76(aHex, bHex) {
+      const a = rgbToLab(aHex), b = rgbToLab(bHex);
+      return Math.sqrt((a.l - b.l) ** 2 + (a.a - b.a) ** 2 + (a.b - b.b) ** 2);
+    }
+
+    function relativeLuminance(hex) {
+      const rgb = hexToRgb(hex);
+      const channel = value => {
+        const c = value / 255;
+        return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4);
+      };
+      return .2126 * channel(rgb.r) + .7152 * channel(rgb.g) + .0722 * channel(rgb.b);
+    }
+
+    function contrastRatio(a, b) {
+      const l1 = relativeLuminance(a), l2 = relativeLuminance(b);
+      return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+    }
+
+    function median(values) {
+      if (!values.length) return null;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function safeNumber(id) { return Number($(id).value); }
+
+    function readConfig() {
+      const channels = [...document.querySelectorAll('.channel:checked')].map(input => input.value);
+      return {
+        mode: $('studyMode').value,
+        participantId: $('participantId').value.trim(),
+        knownCvd: $('knownCvd').value,
+        includeBaseline: $('includeBaseline').checked,
+        channels,
+        levels: clamp(Math.round(safeNumber('levels')), 1, 8),
+        trialsPerCondition: clamp(Math.round(safeNumber('trialsPerCondition')), 1, 30),
+        baselineTrials: clamp(Math.round(safeNumber('baselineTrials')), 3, 30),
+        seed: Math.round(safeNumber('randomSeed')) || 593,
+        startLifespan: clamp(safeNumber('startLifespan'), 200, 6000),
+        intervalMs: clamp(safeNumber('intervalMs'), 100, 5000),
+        successStep: clamp(safeNumber('successStep'), 0, 1000),
+        failureStep: clamp(safeNumber('failureStep'), 0, 2000),
+        minLifespan: clamp(safeNumber('minLifespan'), 100, 5000),
+        maxLifespan: clamp(safeNumber('maxLifespan'), 300, 10000),
+        debug: {
+          faceEnabled: $('faceEnabled').checked,
+          faceScope: $('faceScope').value,
+          animation: $('animationEnabled').checked,
+          floor: $('floorColor').value,
+          hole: $('holeColor').value,
+          mole: $('moleColor').value,
+          face: $('faceColor').value
         }
+      };
+    }
+
+    function buildPlan(config) {
+      const plan = [];
+      if (config.mode === 'debug') {
+        for (let i = 0; i < config.trialsPerCondition; i += 1) {
+          plan.push({ block: 'debug', stage: 0, stageName: 'Free debug', level: 1, channel: 'custom', ...config.debug });
+        }
+        return plan;
       }
 
-      function rgb(values) { return `rgb(${values.join(", ")})`; }
-
-      function readableText(values) {
-        const luminance = .299 * values[0] + .587 * values[1] + .114 * values[2];
-        return luminance > 150 ? "#15191e" : "#f4f7fb";
-      }
-
-      function applyColors() {
-        document.documentElement.style.setProperty("--floor", rgb(settings.floor));
-        document.documentElement.style.setProperty("--hole", rgb(settings.hole));
-        document.documentElement.style.setProperty("--mole", rgb(settings.mole));
-        document.documentElement.style.setProperty("--face", rgb(settings.face));
-        shell.style.color = readableText(settings.floor);
-        app.classList.toggle("faces-on", settings.faceEnabled);
-        app.classList.toggle("faces-target-only", settings.faceTargetOnly);
-        app.classList.toggle("animations-on", settings.animationEnabled);
-        ["floor", "hole", "mole", "face"].forEach(name => {
-          const swatch = document.querySelector(`[data-swatch="${name}"]`);
-          if (swatch) swatch.style.setProperty("--swatch", rgb(settings[name]));
-        });
-      }
-
-      function createColorControls() {
-        const host = $("#colorControls");
-        const labels = { floor: "Floor color", hole: "Hole color", mole: "Mole color", face: "Face color" };
-        const channels = ["R", "G", "B"];
-        host.innerHTML = Object.keys(labels).map(name => `
-          <fieldset>
-            <legend>${labels[name]}</legend>
-            <div class="color-group">
-              <div class="color-controls">
-                ${channels.map((channel, index) => `
-                  <label class="channel">
-                    <span>${channel}</span>
-                    <input type="range" min="0" max="255" step="1" value="${settings[name][index]}" data-color="${name}" data-channel="${index}">
-                    <output>${settings[name][index]}</output>
-                  </label>
-                `).join("")}
-              </div>
-              <span class="swatch" data-swatch="${name}" aria-hidden="true"></span>
-            </div>
-          </fieldset>
-        `).join("");
-
-        host.querySelectorAll("input[data-color]").forEach(input => {
-          input.addEventListener("input", () => {
-            const name = input.dataset.color;
-            const channel = Number(input.dataset.channel);
-            settings[name][channel] = Number(input.value);
-            input.nextElementSibling.value = input.value;
-            applyColors();
+      if (config.includeBaseline) {
+        for (let i = 0; i < config.baselineTrials; i += 1) {
+          plan.push({
+            block: 'baseline', stage: 0, stageName: 'B/W baseline', level: 0,
+            channel: 'achromatic_baseline', animation: false, faceEnabled: false,
+            faceScope: 'none', colorStrength: 1
           });
-        });
-      }
-
-      function createFaces() {
-        holes.forEach(hole => {
-          const face = document.createElement("span");
-          face.className = "face";
-          face.setAttribute("aria-hidden", "true");
-          face.innerHTML = `
-            <span class="face-eye left"></span>
-            <span class="face-eye right"></span>
-            <span class="face-smile"></span>
-          `;
-          hole.appendChild(face);
-        });
-      }
-
-      function updateCounters() {
-        counters.hits.textContent = state.hits;
-        counters.misses.textContent = state.misses;
-        counters.round.textContent = state.round;
-      }
-
-      function setMessage(text, duration = 700) {
-        message.textContent = text;
-        state.messageUntil = performance.now() + duration;
-      }
-
-      function clearTarget() {
-        if (state.activeIndex !== null) holes[state.activeIndex].classList.remove("active");
-        state.previousIndex = state.activeIndex ?? state.previousIndex;
-        state.activeIndex = null;
-      }
-
-      function spawnTarget(now = performance.now()) {
-        clearTarget();
-        const candidates = holes.map((_, index) => index).filter(index => index !== state.previousIndex);
-        state.activeIndex = candidates[Math.floor(Math.random() * candidates.length)];
-        holes[state.activeIndex].classList.add("active");
-        state.activeSince = now;
-        state.round += 1;
-        updateCounters();
-      }
-
-      function scheduleNext(now = performance.now()) {
-        clearTarget();
-        state.nextSpawnAt = now + settings.interval * 1000;
-      }
-
-      function handleHoleClick(index) {
-        const now = performance.now();
-        if (state.activeIndex === index) {
-          state.hits += 1;
-          const reaction = Math.round(now - state.activeSince);
-          setMessage(`Hit · ${reaction} ms`);
-          scheduleNext(now);
-        } else {
-          state.misses += 1;
-          setMessage("Miss", 500);
         }
-        updateCounters();
       }
 
-      function frame(now) {
-        if (!state.paused) {
-          if (state.activeIndex !== null && now - state.activeSince >= settings.duration * 1000) {
-            state.misses += 1;
-            updateCounters();
-            setMessage("Timed out", 500);
-            scheduleNext(now);
-          } else if (state.activeIndex === null && now >= state.nextSpawnAt) {
-            spawnTarget(now);
+      for (const stage of STAGES) {
+        for (const channel of config.channels) {
+          for (let level = 1; level <= config.levels; level += 1) {
+            const strength = config.levels === 1 ? 1 : 1 - ((level - 1) / (config.levels - 1)) * .78;
+            for (let trial = 0; trial < config.trialsPerCondition; trial += 1) {
+              plan.push({
+                block: 'study', stage: stage.id, stageName: stage.name, level, channel,
+                animation: stage.animation, faceEnabled: stage.faceEnabled,
+                faceScope: stage.faceScope, colorStrength: strength
+              });
+            }
           }
         }
-        if (message.textContent && now >= state.messageUntil) message.textContent = "";
-        requestAnimationFrame(frame);
+      }
+      return plan;
+    }
+
+    function getColors(condition) {
+      if (condition.channel === 'custom') {
+        return {
+          floor: condition.floor,
+          hole: condition.hole,
+          mole: condition.mole,
+          face: condition.face
+        };
+      }
+      const palette = PALETTES[condition.channel];
+      const mole = condition.channel === 'achromatic_baseline'
+        ? palette.mole
+        : mixHex(palette.hole, palette.mole, condition.colorStrength);
+      return { floor: palette.floor, hole: palette.hole, mole, face: palette.floor };
+    }
+
+    function applyCondition(condition) {
+      const colors = getColors(condition);
+      board.style.setProperty('--floor', colors.floor);
+      board.style.setProperty('--hole', colors.hole);
+      board.style.setProperty('--mole', colors.mole);
+      board.style.setProperty('--face', colors.face);
+      board.classList.toggle('animation-on', Boolean(condition.animation));
+      cells.forEach(({ face }, index) => {
+        const all = condition.faceEnabled && condition.faceScope === 'all';
+        const active = condition.faceEnabled && condition.faceScope === 'mole_only' && index === state.activeCell;
+        face.classList.toggle('visible', all || active);
+      });
+      return colors;
+    }
+
+    function chooseTarget() {
+      let target;
+      do { target = Math.floor(state.rng() * 9); } while (target === state.lastTarget);
+      state.lastTarget = target;
+      return target;
+    }
+
+    function startSession() {
+      if (state.running) return;
+      const config = readConfig();
+      if (!config.participantId) {
+        $('participantId').focus();
+        $('saveStatus').textContent = 'Enter an anonymous participant ID before starting.';
+        $('saveStatus').className = 'small status-bad';
+        return;
+      }
+      if (config.mode === 'study' && !config.channels.length && !config.includeBaseline) {
+        $('saveStatus').textContent = 'Select at least one test condition.';
+        $('saveStatus').className = 'small status-bad';
+        return;
       }
 
-      function togglePause() {
-        state.paused = !state.paused;
-        $("#pause").textContent = state.paused ? "Resume" : "Pause";
-        setMessage(state.paused ? "Paused" : "Running", 700);
-        if (!state.paused) {
-          const now = performance.now();
-          if (state.activeIndex === null) state.nextSpawnAt = now + settings.interval * 1000;
-          else state.activeSince = now;
+      clearTimers();
+      resetBoard();
+      state.mode = config.mode;
+      state.plan = buildPlan(config);
+      state.planIndex = 0;
+      state.running = true;
+      state.paused = false;
+      state.currentLifespan = config.startLifespan;
+      state.rng = mulberry32(config.seed);
+      state.lastTarget = -1;
+      state.earlyClicks = 0;
+      state.session = {
+        schemaVersion: 1,
+        appVersion: APP_VERSION,
+        sessionId: `${config.participantId}_${new Date().toISOString().replace(/[:.]/g, '-')}`,
+        participantId: config.participantId,
+        knownCvd: config.knownCvd,
+        startedAtIso: new Date().toISOString(),
+        completedAtIso: null,
+        status: 'running',
+        config,
+        environment: collectEnvironment(),
+        earlyClicks: 0,
+        trials: [],
+        survey: null
+      };
+
+      toggleSetup(false);
+      overlay.hidden = true;
+      $('startButton').disabled = true;
+      $('pauseButton').disabled = false;
+      $('endButton').disabled = false;
+      $('exportCsv').disabled = true;
+      $('exportJson').disabled = true;
+      $('exportSurvey').disabled = true;
+      $('saveStatus').textContent = 'Session running. Data remain in this tab until exported.';
+      $('saveStatus').className = 'small';
+      updateDashboard();
+      nextTimer = setTimeout(beginTrial, 450);
+    }
+
+    function collectEnvironment() {
+      return {
+        userAgent: navigator.userAgent,
+        language: navigator.language,
+        platform: navigator.platform,
+        screenWidth: screen.width,
+        screenHeight: screen.height,
+        devicePixelRatio: window.devicePixelRatio,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        colorDepth: screen.colorDepth,
+        browserZoomApprox: window.devicePixelRatio,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+      };
+    }
+
+    function beginTrial() {
+      if (!state.running || state.paused) return;
+      if (state.planIndex >= state.plan.length) {
+        finishSession('completed');
+        return;
+      }
+
+      const condition = state.plan[state.planIndex];
+      const previous = state.plan[state.planIndex - 1];
+      if (!previous || previous.stage !== condition.stage || previous.level !== condition.level || previous.channel !== condition.channel) {
+        state.currentLifespan = state.session.config.startLifespan;
+      }
+
+      state.activeCell = chooseTarget();
+      state.blurredDuringTrial = false;
+      const colors = applyCondition(condition);
+      cells[state.activeCell].dot.classList.add('active');
+      applyCondition(condition);
+
+      const trialNumber = state.session.trials.length + 1;
+      state.currentTrial = {
+        participant_id: state.session.participantId,
+        session_id: state.session.sessionId,
+        trial_id: trialNumber,
+        plan_index: state.planIndex,
+        block: condition.block,
+        stage: condition.stage,
+        stage_name: condition.stageName,
+        level: condition.level,
+        channel: condition.channel,
+        face_enabled: condition.faceEnabled,
+        face_scope: condition.faceScope,
+        animation_enabled: condition.animation,
+        target_position: state.activeCell,
+        floor_hex: colors.floor,
+        hole_hex: colors.hole,
+        mole_hex: colors.mole,
+        face_hex: colors.face,
+        delta_e_76_hole_mole: Number(deltaE76(colors.hole, colors.mole).toFixed(4)),
+        luminance_contrast_ratio: Number(contrastRatio(colors.hole, colors.mole).toFixed(4)),
+        color_strength: condition.colorStrength ?? null,
+        lifespan_before_ms: state.currentLifespan,
+        interval_ms: state.session.config.intervalMs,
+        stimulus_onset_perf_ms: null,
+        stimulus_onset_iso: null,
+        response_perf_ms: null,
+        reaction_time_ms: null,
+        clicked_position: null,
+        outcome: null,
+        correct: false,
+        lifespan_after_ms: null,
+        window_blurred: false,
+        valid: true,
+        invalid_reason: null
+      };
+
+      requestAnimationFrame(() => {
+        if (!state.running || state.paused || !state.currentTrial) return;
+        state.stimulusOnset = performance.now();
+        state.currentTrial.stimulus_onset_perf_ms = Number(state.stimulusOnset.toFixed(3));
+        state.currentTrial.stimulus_onset_iso = new Date().toISOString();
+        trialTimer = setTimeout(() => finishTrial('timeout', null), state.currentLifespan);
+      });
+
+      $('instructions').textContent = condition.block === 'baseline'
+        ? 'Baseline: click the light target as quickly as possible.'
+        : 'Click the active mole as quickly and accurately as possible.';
+      updateDashboard();
+    }
+
+    function handleBoardClick(index) {
+      if (!state.running || state.paused || !state.currentTrial || state.stimulusOnset === null) {
+        if (state.running) state.earlyClicks += 1;
+        return;
+      }
+      const outcome = index === state.activeCell ? 'hit' : 'wrong_hole';
+      finishTrial(outcome, index);
+    }
+
+    function finishTrial(outcome, clickedPosition) {
+      if (!state.currentTrial) return;
+      clearTimeout(trialTimer);
+      trialTimer = null;
+      const responseTime = performance.now();
+      const correct = outcome === 'hit';
+      const trial = state.currentTrial;
+      trial.response_perf_ms = Number(responseTime.toFixed(3));
+      trial.reaction_time_ms = outcome === 'timeout' ? null : Number((responseTime - state.stimulusOnset).toFixed(3));
+      trial.clicked_position = clickedPosition;
+      trial.outcome = outcome;
+      trial.correct = correct;
+      trial.window_blurred = state.blurredDuringTrial;
+      if (state.blurredDuringTrial) {
+        trial.valid = false;
+        trial.invalid_reason = 'visibility_change';
+      }
+
+      const config = state.session.config;
+      state.currentLifespan = correct
+        ? clamp(state.currentLifespan - config.successStep, config.minLifespan, config.maxLifespan)
+        : clamp(state.currentLifespan + config.failureStep, config.minLifespan, config.maxLifespan);
+      trial.lifespan_after_ms = state.currentLifespan;
+      state.session.trials.push(trial);
+
+      resetBoard();
+      state.currentTrial = null;
+      state.stimulusOnset = null;
+      state.activeCell = -1;
+      state.planIndex += 1;
+      updateDashboard();
+      nextTimer = setTimeout(beginTrial, config.intervalMs);
+    }
+
+    function resetBoard() {
+      cells.forEach(({ dot, face }) => {
+        dot.classList.remove('active');
+        face.classList.remove('visible');
+      });
+    }
+
+    function clearTimers() {
+      clearTimeout(trialTimer);
+      clearTimeout(nextTimer);
+      trialTimer = null;
+      nextTimer = null;
+    }
+
+    function pauseSession() {
+      if (!state.running) return;
+      if (!state.paused) {
+        state.paused = true;
+        clearTimers();
+        if (state.currentTrial) {
+          state.currentTrial.valid = false;
+          state.currentTrial.invalid_reason = 'manual_pause';
+          state.currentTrial.window_blurred = state.blurredDuringTrial;
+          state.currentTrial.outcome = 'aborted';
+          state.currentTrial.lifespan_after_ms = state.currentLifespan;
+          state.session.trials.push(state.currentTrial);
+          state.planIndex += 1;
+          state.currentTrial = null;
+          state.stimulusOnset = null;
         }
+        resetBoard();
+        overlay.hidden = false;
+        $('overlayTitle').textContent = 'Paused';
+        $('overlayText').textContent = 'The interrupted trial was marked invalid. Resume when the participant is ready.';
+        $('overlayButton').textContent = 'Resume';
+        $('pauseButton').textContent = 'Resume';
+      } else {
+        resumeSession();
+      }
+      updateDashboard();
+    }
+
+    function resumeSession() {
+      if (!state.running || !state.paused) return;
+      state.paused = false;
+      overlay.hidden = true;
+      $('pauseButton').textContent = 'Pause';
+      nextTimer = setTimeout(beginTrial, 400);
+    }
+
+    function finishSession(status) {
+      if (!state.session) return;
+      clearTimers();
+      if (state.currentTrial) {
+        state.currentTrial.valid = false;
+        state.currentTrial.invalid_reason = 'session_ended';
+        state.currentTrial.outcome = 'aborted';
+        state.currentTrial.lifespan_after_ms = state.currentLifespan;
+        state.session.trials.push(state.currentTrial);
+      }
+      state.session.earlyClicks = state.earlyClicks;
+      state.session.status = status;
+      state.session.completedAtIso = new Date().toISOString();
+      state.running = false;
+      state.paused = false;
+      state.currentTrial = null;
+      state.stimulusOnset = null;
+      resetBoard();
+      toggleSetup(true);
+      $('startButton').disabled = false;
+      $('pauseButton').disabled = true;
+      $('pauseButton').textContent = 'Pause';
+      $('endButton').disabled = true;
+      $('exportCsv').disabled = false;
+      $('exportJson').disabled = false;
+      $('exportSurvey').disabled = false;
+      overlay.hidden = false;
+      $('overlayTitle').textContent = status === 'completed' ? 'Session complete' : 'Session ended';
+      $('overlayText').textContent = 'Save the questionnaire, then export both the trial CSV and summary JSON before closing this tab.';
+      $('overlayButton').textContent = 'Open questionnaire';
+      $('saveStatus').textContent = 'Session data are ready to export.';
+      $('saveStatus').className = 'small status-good';
+      updateDashboard();
+      $('surveyDialog').showModal();
+    }
+
+    function toggleSetup(enabled) {
+      document.querySelectorAll('#participantId, #studyMode, #knownCvd, #includeBaseline, .channel, #levels, #trialsPerCondition, #baselineTrials, #randomSeed, #startLifespan, #intervalMs, #successStep, #failureStep, #minLifespan, #maxLifespan')
+        .forEach(element => { element.disabled = !enabled; });
+    }
+
+    function validTrials() {
+      return state.session ? state.session.trials.filter(trial => trial.valid && !['aborted'].includes(trial.outcome)) : [];
+    }
+
+    function summarizeSession() {
+      if (!state.session) return null;
+      const valid = validTrials();
+      const completed = valid.filter(t => ['hit', 'wrong_hole', 'timeout'].includes(t.outcome));
+      const hits = completed.filter(t => t.correct);
+      const correctRT = hits.map(t => t.reaction_time_ms).filter(Number.isFinite);
+      const baselineRT = median(hits.filter(t => t.channel === 'achromatic_baseline').map(t => t.reaction_time_ms).filter(Number.isFinite));
+
+      const groupMap = new Map();
+      for (const trial of completed) {
+        const key = `${trial.block}|${trial.stage}|${trial.channel}|${trial.level}`;
+        if (!groupMap.has(key)) groupMap.set(key, []);
+        groupMap.get(key).push(trial);
+      }
+      const conditions = [...groupMap.entries()].map(([key, trials]) => {
+        const first = trials[0];
+        const correct = trials.filter(t => t.correct);
+        const rt = correct.map(t => t.reaction_time_ms).filter(Number.isFinite);
+        const med = median(rt);
+        return {
+          key,
+          block: first.block,
+          stage: first.stage,
+          stage_name: first.stage_name,
+          channel: first.channel,
+          level: first.level,
+          n: trials.length,
+          hits: correct.length,
+          accuracy: trials.length ? correct.length / trials.length : null,
+          median_correct_rt_ms: med,
+          baseline_adjusted_rt_ms: med !== null && baselineRT !== null && first.channel !== 'achromatic_baseline' ? med - baselineRT : null,
+          mean_delta_e_76: trials.reduce((sum, t) => sum + t.delta_e_76_hole_mole, 0) / trials.length,
+          mean_lifespan_ms: trials.reduce((sum, t) => sum + t.lifespan_before_ms, 0) / trials.length
+        };
+      });
+
+      const profiles = {};
+      for (const channel of ['protan', 'deutan', 'tritan']) {
+        const rows = conditions.filter(c => c.channel === channel && c.accuracy >= 2 / 3);
+        const hardest = rows.sort((a, b) => b.level - a.level || b.stage - a.stage)[0];
+        profiles[channel] = hardest ? {
+          hardest_level_at_or_above_67pct: hardest.level,
+          stage: hardest.stage,
+          mean_delta_e_76: hardest.mean_delta_e_76,
+          accuracy: hardest.accuracy
+        } : null;
       }
 
-      function resetGame() {
-        clearTarget();
-        state.hits = 0;
-        state.misses = 0;
-        state.round = 0;
-        state.previousIndex = null;
-        state.nextSpawnAt = performance.now() + settings.interval * 1000;
-        updateCounters();
-        setMessage("Reset complete", 900);
+      return {
+        schemaVersion: state.session.schemaVersion,
+        appVersion: state.session.appVersion,
+        sessionId: state.session.sessionId,
+        participantId: state.session.participantId,
+        knownCvd: state.session.knownCvd,
+        startedAtIso: state.session.startedAtIso,
+        completedAtIso: state.session.completedAtIso,
+        status: state.session.status,
+        environment: state.session.environment,
+        config: state.session.config,
+        dataQuality: {
+          totalRecords: state.session.trials.length,
+          validCompletedTrials: completed.length,
+          invalidTrials: state.session.trials.filter(t => !t.valid).length,
+          earlyClicks: state.session.earlyClicks
+        },
+        overall: {
+          hits: hits.length,
+          wrongHoles: completed.filter(t => t.outcome === 'wrong_hole').length,
+          timeouts: completed.filter(t => t.outcome === 'timeout').length,
+          accuracy: completed.length ? hits.length / completed.length : null,
+          medianCorrectRtMs: median(correctRT),
+          baselineMedianCorrectRtMs: baselineRT
+        },
+        estimatedProfile: profiles,
+        conditionSummaries: conditions,
+        survey: state.session.survey,
+        disclaimer: 'Research prototype; not a clinical diagnosis. Display calibration and controlled viewing conditions are required for stronger colorimetric claims.'
+      };
+    }
+
+    function updateDashboard() {
+      const trials = validTrials();
+      const hits = trials.filter(t => t.correct);
+      const current = state.running ? state.plan[state.planIndex] : null;
+      $('statParticipant').textContent = state.session?.participantId || '—';
+      $('statCondition').textContent = current ? `${current.stageName} · ${current.channel} · L${current.level}` : (state.session ? state.session.status : 'Idle');
+      $('statTrial').textContent = state.session ? `${state.session.trials.length} / ${state.plan.length}` : '0 / 0';
+      $('statAccuracy').textContent = trials.length ? `${(hits.length / trials.length * 100).toFixed(1)}%` : '—';
+      const rt = median(hits.map(t => t.reaction_time_ms).filter(Number.isFinite));
+      $('statRT').textContent = rt === null ? '—' : `${Math.round(rt)} ms`;
+      $('statLife').textContent = state.session ? `${Math.round(state.currentLifespan)} ms` : '—';
+      $('resultTrials').textContent = String(trials.length);
+      $('resultHits').textContent = String(hits.length);
+      $('resultTimeouts').textContent = String(trials.filter(t => t.outcome === 'timeout').length);
+      $('resultWrong').textContent = String(trials.filter(t => t.outcome === 'wrong_hole').length);
+      const progress = state.plan.length ? state.session?.trials.length / state.plan.length * 100 : 0;
+      $('progressFill').style.width = `${clamp(progress, 0, 100)}%`;
+    }
+
+    function csvEscape(value) {
+      if (value === null || value === undefined) return '';
+      const text = String(value);
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+
+    function rowsToCsv(rows) {
+      if (!rows.length) return '';
+      const headers = [...new Set(rows.flatMap(row => Object.keys(row)))];
+      return [headers.join(','), ...rows.map(row => headers.map(header => csvEscape(row[header])).join(','))].join('\n');
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function safeFilename(text) { return text.replace(/[^a-z0-9_-]+/gi, '_'); }
+
+    function exportTrials() {
+      if (!state.session) return;
+      downloadFile(`${safeFilename(state.session.sessionId)}_trials.csv`, rowsToCsv(state.session.trials), 'text/csv;charset=utf-8');
+    }
+
+    function exportSummary() {
+      if (!state.session) return;
+      downloadFile(`${safeFilename(state.session.sessionId)}_summary.json`, JSON.stringify(summarizeSession(), null, 2), 'application/json;charset=utf-8');
+    }
+
+    function exportSurvey() {
+      if (!state.session) return;
+      const survey = state.session.survey || { attention: '', fatigue: '', enjoyment: '', difficulty: '', comments: '' };
+      const row = { participant_id: state.session.participantId, session_id: state.session.sessionId, ...survey };
+      downloadFile(`${safeFilename(state.session.sessionId)}_survey.csv`, rowsToCsv([row]), 'text/csv;charset=utf-8');
+    }
+
+    function saveSurvey(event) {
+      if (event.submitter?.value !== 'save' || !state.session) return;
+      state.session.survey = {
+        attention: Number($('surveyAttention').value),
+        fatigue: Number($('surveyFatigue').value),
+        enjoyment: Number($('surveyEnjoyment').value),
+        difficulty: Number($('surveyDifficulty').value),
+        comments: $('surveyComments').value.trim(),
+        savedAtIso: new Date().toISOString()
+      };
+      $('saveStatus').textContent = 'Questionnaire saved. Export the three result files.';
+      $('saveStatus').className = 'small status-good';
+    }
+
+    function applyDebugPreview() {
+      const config = readConfig();
+      const condition = { block: 'debug', stage: 0, stageName: 'Free debug', level: 1, channel: 'custom', ...config.debug };
+      state.activeCell = -1;
+      resetBoard();
+      applyCondition(condition);
+      $('instructions').textContent = 'Developer preview applied. Switch to Free debug mode to record test trials with these settings.';
+    }
+
+    function spawnDebug() {
+      if (state.running) return;
+      const config = readConfig();
+      const condition = { block: 'debug', stage: 0, stageName: 'Preview', level: 1, channel: 'custom', ...config.debug };
+      resetBoard();
+      state.activeCell = Math.floor(Math.random() * 9);
+      cells[state.activeCell].dot.classList.add('active');
+      applyCondition(condition);
+      setTimeout(() => {
+        resetBoard();
+        state.activeCell = -1;
+        applyCondition(condition);
+      }, config.startLifespan);
+    }
+
+    function syncColorLabels() {
+      for (const name of ['floor', 'hole', 'mole', 'face']) $(`${name}Hex`).textContent = $(`${name}Color`).value;
+    }
+
+    makeBoard();
+    syncColorLabels();
+    applyDebugPreview();
+
+    $('startButton').addEventListener('click', startSession);
+    $('overlayButton').addEventListener('click', () => {
+      if (state.running && state.paused) resumeSession();
+      else if (state.session && !state.running) $('surveyDialog').showModal();
+      else startSession();
+    });
+    $('pauseButton').addEventListener('click', pauseSession);
+    $('endButton').addEventListener('click', () => finishSession('ended_early'));
+    $('exportCsv').addEventListener('click', exportTrials);
+    $('exportJson').addEventListener('click', exportSummary);
+    $('exportSurvey').addEventListener('click', exportSurvey);
+    $('surveyForm').addEventListener('submit', saveSurvey);
+    $('applyDebug').addEventListener('click', applyDebugPreview);
+    $('spawnDebug').addEventListener('click', spawnDebug);
+    ['floorColor', 'holeColor', 'moleColor', 'faceColor'].forEach(id => $(id).addEventListener('input', syncColorLabels));
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.running && state.currentTrial) state.blurredDuringTrial = true;
+    });
+
+    window.addEventListener('beforeunload', event => {
+      if (state.running) {
+        event.preventDefault();
+        event.returnValue = '';
       }
-
-      function setPanelVisible(visible) {
-        panel.hidden = !visible;
-        app.classList.toggle("panel-hidden", !visible);
-        $("#hidePanel").textContent = visible ? "Hide debug panel" : "Show debug panel";
-      }
-
-      function bindControls() {
-        const interval = $("#interval");
-        const duration = $("#duration");
-        interval.value = settings.interval;
-        duration.value = settings.duration;
-        $("#intervalOut").value = `${settings.interval.toFixed(2)}s`;
-        $("#durationOut").value = `${settings.duration.toFixed(2)}s`;
-
-        interval.addEventListener("input", () => {
-          settings.interval = Number(interval.value);
-          $("#intervalOut").value = `${settings.interval.toFixed(2)}s`;
-          if (state.activeIndex === null) state.nextSpawnAt = performance.now() + settings.interval * 1000;
-        });
-        duration.addEventListener("input", () => {
-          settings.duration = Number(duration.value);
-          $("#durationOut").value = `${settings.duration.toFixed(2)}s`;
-        });
-        const faceEnabled = $("#faceEnabled");
-        const faceTargetOnly = $("#faceTargetOnly");
-        const animationEnabled = $("#animationEnabled");
-        faceEnabled.checked = settings.faceEnabled;
-        faceTargetOnly.checked = settings.faceTargetOnly;
-        animationEnabled.checked = settings.animationEnabled;
-        faceEnabled.addEventListener("change", () => {
-          settings.faceEnabled = faceEnabled.checked;
-          applyColors();
-        });
-        faceTargetOnly.addEventListener("change", () => {
-          settings.faceTargetOnly = faceTargetOnly.checked;
-          applyColors();
-        });
-        animationEnabled.addEventListener("change", () => {
-          settings.animationEnabled = animationEnabled.checked;
-          applyColors();
-        });
-
-        holes.forEach((hole, index) => hole.addEventListener("click", () => handleHoleClick(index)));
-        $("#pause").addEventListener("click", togglePause);
-        $("#step").addEventListener("click", () => spawnTarget());
-        $("#reset").addEventListener("click", resetGame);
-        $("#save").addEventListener("click", () => {
-          localStorage.setItem("colorMoleDebug", JSON.stringify(settings));
-          setMessage("Configuration saved", 1100);
-        });
-        $("#hidePanel").addEventListener("click", () => setPanelVisible(panel.hidden));
-        $("#closePanel").addEventListener("click", () => setPanelVisible(false));
-
-        document.addEventListener("keydown", event => {
-          if (event.code === "Space") {
-            event.preventDefault();
-            togglePause();
-          } else if (event.key.toLowerCase() === "n") {
-            spawnTarget();
-          } else if (event.key.toLowerCase() === "d") {
-            setPanelVisible(panel.hidden);
-          } else if (event.key === "Escape") {
-            scheduleNext();
-          }
-        });
-      }
-
-      createFaces();
-      createColorControls();
-      applyColors();
-      bindControls();
-      updateCounters();
-      requestAnimationFrame(frame);
-    })();
+    });
   </script>
 </body>
 </html>
-
